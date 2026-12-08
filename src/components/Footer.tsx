@@ -23,7 +23,8 @@ const Footer: React.FC = () => {
         <div className="border-t border-gray-100 dark:border-gray-800 py-4">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-3 md:space-y-0 gap-2">
             <p className="text-xs flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-500 dark:text-gray-500">
-              <span>© {currentYear} 鱼鱼的博客</span>
+              {/* suppressHydrationWarning：年份在构建时固定，跨年后与浏览器端不同，不应对此报水合错误 */}
+              <span suppressHydrationWarning>© {currentYear} 鱼鱼的博客</span>
               <a
                 href="https://beian.miit.gov.cn/"
                 target="_blank"

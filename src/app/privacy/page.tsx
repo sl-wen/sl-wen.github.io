@@ -9,7 +9,8 @@ export default function PrivacyPage() {
           <div className="space-y-8">
             <div className="text-center">
               <h1 className="text-3xl font-bold text-gray-900 mb-4">隐私政策</h1>
-              <p className="text-gray-600">
+              {/* 本页为构建时预渲染，日期会与浏览器端不同；suppressHydrationWarning 避免 React 水合报错 */}
+              <p className="text-gray-600" suppressHydrationWarning>
                 最后更新时间：{new Date().toLocaleDateString('zh-CN')}
               </p>
             </div>

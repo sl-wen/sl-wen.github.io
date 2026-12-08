@@ -168,51 +168,59 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
 
     // 监听认证状态变化
+    // 注意：supabase-js 发出这些事件时正持有内部锁，并会等待回调返回。回调里不能直接 await
+    // 数据库查询——查询本身也要等同一把锁，双方互等就是死锁。标签页从后台切回前台时库会
+    // 重新读取会话并再次发出 SIGNED_IN，必然触发；此后本页面的所有数据库请求都发不出去
+    // （表现为文章一直"加载中"、首页列表为空）。因此回调必须同步返回，工作推到下一个事件循环。
     const {
       data: { subscription }
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!isMounted) return;
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setTimeout(() => {
+        void (async () => {
+          if (!isMounted) return;
 
-      if (event === 'SIGNED_IN' && session?.user) {
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('user_id', session.user.id)
-          .maybeSingle();
+          if (event === 'SIGNED_IN' && session?.user) {
+            const { data: profile, error } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('user_id', session.user.id)
+              .maybeSingle();
 
-        if (profile && isMounted) {
-          localStorage.setItem('userProfile', JSON.stringify(profile));
-          setUserProfile(profile);
+            if (profile && isMounted) {
+              localStorage.setItem('userProfile', JSON.stringify(profile));
+              setUserProfile(profile);
 
-          // 处理用户登录
-          await handleUserLogin(profile);
-        } else if (!error && isMounted) {
-          // profiles 表无记录（Supabase 恢复后数据丢失场景），自动补建
-          const fallbackProfile = {
-            user_id: session.user.id,
-            email: session.user.email || '',
-            username: (session.user.email || 'user').split('@')[0],
-            level: 1,
-            coins: 0,
-            experience: 0,
-            consecutive_logins: 1,
-            last_login: new Date().toISOString()
-          };
-          const { data: inserted } = await supabase
-            .from('profiles')
-            .upsert(fallbackProfile, { onConflict: 'user_id' })
-            .select()
-            .maybeSingle();
+              // 处理用户登录
+              await handleUserLogin(profile);
+            } else if (!error && isMounted) {
+              // profiles 表无记录（Supabase 恢复后数据丢失场景），自动补建
+              const fallbackProfile = {
+                user_id: session.user.id,
+                email: session.user.email || '',
+                username: (session.user.email || 'user').split('@')[0],
+                level: 1,
+                coins: 0,
+                experience: 0,
+                consecutive_logins: 1,
+                last_login: new Date().toISOString()
+              };
+              const { data: inserted } = await supabase
+                .from('profiles')
+                .upsert(fallbackProfile, { onConflict: 'user_id' })
+                .select()
+                .maybeSingle();
 
-          const finalProfile = inserted || fallbackProfile;
-          localStorage.setItem('userProfile', JSON.stringify(finalProfile));
-          setUserProfile(finalProfile as UserProfile);
-        }
-      } else if (event === 'SIGNED_OUT' && isMounted) {
-        localStorage.removeItem('userProfile');
-        localStorage.removeItem('userSession');
-        setUserProfile(null);
-      }
+              const finalProfile = inserted || fallbackProfile;
+              localStorage.setItem('userProfile', JSON.stringify(finalProfile));
+              setUserProfile(finalProfile as UserProfile);
+            }
+          } else if (event === 'SIGNED_OUT' && isMounted) {
+            localStorage.removeItem('userProfile');
+            localStorage.removeItem('userSession');
+            setUserProfile(null);
+          }
+        })();
+      }, 0);
     });
 
     return () => {

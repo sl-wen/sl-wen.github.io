@@ -60,7 +60,8 @@ export default function TimestampConverterPage() {
       <div className="container mx-auto px-4 max-w-3xl">
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">时间戳转换</h1>
-          <div className="mt-2 text-sm text-gray-600 dark:text-gray-300">当前：{now} ms ｜ {nowSeconds} s ｜ {formatDate(now)}</div>
+          {/* suppressHydrationWarning：时间戳在构建时固定，必然与浏览器端不同 */}
+          <div className="mt-2 text-sm text-gray-600 dark:text-gray-300" suppressHydrationWarning>当前：{now} ms ｜ {nowSeconds} s ｜ {formatDate(now)}</div>
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-4 flex flex-col gap-4">

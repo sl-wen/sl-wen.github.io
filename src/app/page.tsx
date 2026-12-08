@@ -11,7 +11,10 @@ export default function HomePage() {
   // 获取首页数据 - 包含访问量、文章数等统计信息
   const { articlesCount, totalViews, loading } = useHomeData();
 
-  // 根据当前时间生成问候语 - 服务端与客户端各渲染一次，不做秒级定时器
+  // 根据当前时间生成问候语，不做秒级定时器
+  // 注意：首页是构建时预渲染的，HTML 里的问候语在构建后就固定了，和浏览器按访问时间算出的
+  // 结果经常不同。这种不一致会触发 React 水合错误（#418），登录状态下出错后文章列表会
+  // 一直加载不出来，所以下面的 <p> 必须保留 suppressHydrationWarning。
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 6) return '夜深了，注意休息';
@@ -31,7 +34,7 @@ export default function HomePage() {
           <div className="max-w-3xl mx-auto">
             <div className="space-y-6">
               {/* 问候语 - 纯文本小字，不做胶囊装饰 */}
-              <p className="animate-rise-in text-sm tracking-wide text-gray-500 dark:text-gray-400" style={{ animationDelay: '0ms' }}>
+              <p className="animate-rise-in text-sm tracking-wide text-gray-500 dark:text-gray-400" style={{ animationDelay: '0ms' }} suppressHydrationWarning>
                 {getGreeting()}
               </p>
 

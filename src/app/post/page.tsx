@@ -94,20 +94,42 @@ export default function PostPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // 登录校验：未登录不允许发布
+    if (!userProfile?.user_id) {
+      setError('请先登录后再发布文章');
+      return;
+    }
+
+    // 本地校验：标题/内容非空（去掉纯空白）
+    if (!formData.title.trim() || !formData.content.trim()) {
+      setError('标题和内容不能为空');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
       const article = await createArticle({
         ...formData,
-        author: userProfile ? userProfile.username || '' : '',
-        user_id: userProfile ? userProfile.user_id || '' : ''
+        title: formData.title.trim(),
+        content: formData.content.trim(),
+        author: userProfile.username || '',
+        user_id: userProfile.user_id
       });
 
-      // 更新任务进度 - 发帖
-      await updateProgress(TASK_ACTIONS.POST);
+      if (!article) {
+        setError('发布失败，请稍后重试（文章未创建成功）');
+        return;
+      }
 
-      router.push(`/article/${article?.post_id}`);
+      // 更新任务进度 - 发帖（不阻塞跳转）
+      updateProgress(TASK_ACTIONS.POST).catch((taskError) => {
+        console.error('更新任务进度失败:', taskError);
+      });
+
+      router.push(`/article/${article.post_id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : '发布文章时出错');
     } finally {

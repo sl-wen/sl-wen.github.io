@@ -101,29 +101,45 @@ export const getArticleById = async (post_id: string): Promise<Article | null> =
   }
 };
 
+// 相邻文章导航：按发布时间序（created_at）取前一篇/后一篇。
+// 旧实现按 post_id(UUID) 字典序——UUID 无时间含义，"上一篇/下一篇"实际是随机篇。
+// 调用方已有当前文章的 created_at 时传入，省掉一次查询往返。
 export const getAdjacentArticles = async (
-  post_id: string
+  post_id: string,
+  createdAt?: string
 ): Promise<{ prev: Article | null; next: Article | null }> => {
   try {
+    let cursor = createdAt;
+    if (!cursor) {
+      const { data: current, error: curError } = await supabase
+        .from('posts')
+        .select('created_at')
+        .eq('post_id', post_id)
+        .maybeSingle();
+      if (curError) throw curError;
+      if (!current) return { prev: null, next: null };
+      cursor = current.created_at as string;
+    }
+
     const { data: prevData, error: prevError } = await supabase
       .from('posts')
       .select('post_id, title')
-      .lt('post_id', post_id)
-      .order('post_id', { ascending: false })
+      .lt('created_at', cursor)
+      .order('created_at', { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (prevError && prevError.code !== 'PGRST116') throw prevError;
+    if (prevError) throw prevError;
 
     const { data: nextData, error: nextError } = await supabase
       .from('posts')
       .select('post_id, title')
-      .gt('post_id', post_id)
-      .order('post_id', { ascending: true })
+      .gt('created_at', cursor)
+      .order('created_at', { ascending: true })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (nextError && nextError.code !== 'PGRST116') throw nextError;
+    if (nextError) throw nextError;
 
     return {
       prev: prevData as Article | null,

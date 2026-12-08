@@ -255,21 +255,24 @@ export const initUserTasks = async (userId: string): Promise<void> => {
       }
     } else {
       // 检查并重置需要重置的任务（针对现有用户）
+      // 带时间窗保护：updated_at 距今 < 5 分钟的任务跳过重置检查——
+      // 刚累加过进度的任务（如登录任务）不能因为 isFirstLoginOfDay(updated_at)
+      // 被误判为"昨天之前的进度"而清零（每日任务在同一天内先累加再重置=白干）
+      const now = Date.now();
       const resetPromises = userTasksData.map(async (userTaskData) => {
         try {
           let shouldReset = false;
-          let resetReason = '';
 
-          // 检查每日任务重置条件
-          if (userTaskData.reset_frequency === 'daily' && isFirstLoginOfDay(userTaskData.updated_at)) {
-            shouldReset = true;
-            resetReason = 'daily';
-          }
+          const updatedMs = new Date(userTaskData.updated_at).getTime();
+          const recentlyUpdated = now - updatedMs < 5 * 60 * 1000; // 5 分钟内更新过
 
-          // 检查每周任务重置条件
-          if (userTaskData.reset_frequency === 'weekly' && isFirstLoginOfWeek(userTaskData.updated_at)) {
-            shouldReset = true;
-            resetReason = 'weekly';
+          if (!recentlyUpdated) {
+            if (userTaskData.reset_frequency === 'daily' && isFirstLoginOfDay(userTaskData.updated_at)) {
+              shouldReset = true;
+            }
+            if (userTaskData.reset_frequency === 'weekly' && isFirstLoginOfWeek(userTaskData.updated_at)) {
+              shouldReset = true;
+            }
           }
 
           if (shouldReset) {
@@ -527,17 +530,33 @@ export const claimTaskReward = async (userTaskId: string, userId: string): Promi
 
 // 更新任务进度 - 根据用户行为自动更新相关任务的完成进度
 // absolute=true 时按绝对值设置（如连续登录天数），否则累加
+// 优先走 advance_task_progress RPC（原子+行锁）；未部署时回退旧逐条 update
 export const updateTaskProgress = async (userId: string, actionType: string, count: number = 1, absolute: boolean = false): Promise<void> => {
   try {
-    // 获取用户的所有任务进度
+    // 1. 优先服务端原子 RPC
+    const { error: rpcError } = await supabase.rpc('advance_task_progress', {
+      p_user_id: userId,
+      p_action_type: actionType,
+      p_increment: count,
+      p_absolute: absolute
+    });
+
+    if (!rpcError) return;
+
+    const rpcMissing =
+      rpcError.code === 'PGRST202' || /Could not find the function/i.test(rpcError.message || '');
+    if (!rpcMissing) {
+      console.error('advance_task_progress RPC failed:', rpcError.message);
+      // RPC 部署了但执行出错：不再回退（避免无锁并发覆盖），静默失败保进度
+      return;
+    }
+
+    // 2. RPC 未部署 → 旧逐条 update 路径
     const userTasks = await getUserTasks(userId);
     if (!userTasks) return;
 
-    // 找到匹配动作类型的任务并更新进度
     for (const userTask of userTasks) {
-      // 只更新匹配动作类型且未领取奖励的任务
       if (userTask.action_type === actionType && !userTask.is_claimed) {
-        // 确保进度不会超过任务要求的次数
         const newCount = absolute
           ? Math.min(count, userTask.required_count)
           : Math.min(userTask.current_count + count, userTask.required_count);
@@ -545,7 +564,7 @@ export const updateTaskProgress = async (userId: string, actionType: string, cou
         const { error } = await supabase
           .from('user_tasks')
           .update({
-            current_count: newCount, // 更新完成次数
+            current_count: newCount,
             updated_at: new Date().toISOString()
           })
           .eq('usertask_id', userTask.usertask_id);
@@ -557,7 +576,6 @@ export const updateTaskProgress = async (userId: string, actionType: string, cou
     }
   } catch (error) {
     console.error('updateTaskProgress error', error);
-    throw error;
   }
 };
 

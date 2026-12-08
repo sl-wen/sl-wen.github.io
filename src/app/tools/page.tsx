@@ -33,7 +33,7 @@ interface Tool {
 }
 
 export default function ToolsPage() {
-  // 工具清单：新增工具时，按需补充以下字段。link 必须指向现有路由。
+  // 工具清单：新增工具时，按需补充以下字段。link 支持站内路由与外链（外链直接跳转）。
   const tools: Tool[] = [
     {
       id: 'img',
@@ -206,6 +206,23 @@ export default function ToolsPage() {
       description: '发起并分享自定义投票，游客与登录用户均可参与',
       icon: '📊',
       link: '/tools/poll',
+      isNew: true
+    },
+    {
+      id: 'starwire',
+      title: 'StarWire 星讯',
+      description: '明星通告聚合 + 艺人档案，档案页任意歌名点击即可看歌词（网易云 / QQ音乐双平台回源）',
+      icon: '📡',
+      link: 'https://slwen.cn/starwire/',
+      isFeatured: true,
+      isNew: true
+    },
+    {
+      id: 'wool',
+      title: '羊毛星球',
+      description: '每日羊毛线报聚合：优惠券、红包、好价爆料，分类浏览与群众投票验真',
+      icon: '🐑',
+      link: 'https://slwen.cn/wool/',
       isNew: true
     }
   ];

@@ -13,7 +13,7 @@
  * 保证渐进增强，不让站点在迁移间隙挂掉。
  */
 import { supabase } from '@/utils/supabase-config';
-import { addPostReaction, addCommentReaction } from './reactionService';
+import { addPostReaction, addCommentReaction, setCachedReaction } from './reactionService';
 import { getVisitCount } from './stats';
 
 export interface ToggleReactionResult {
@@ -58,11 +58,15 @@ export const togglePostReaction = async (
 
     const row = Array.isArray(data) ? data[0] : data;
     if (!row) return null;
-    return {
+    const result: ToggleReactionResult = {
       reaction: (row.reaction as 'like' | 'dislike' | null) ?? null,
       likes: row.likes ?? 0,
       dislikes: row.dislikes ?? 0
     };
+    // 同步"我的反应"缓存：文章页每次重渲染都会经 getPostReaction 读这个缓存，
+    // RPC 路径不更新它，刚点的高亮会被缓存的旧值冲掉，再点一次就变成"取消"
+    setCachedReaction(post_id, user_id, 'post', result.reaction);
+    return result;
   } catch (error) {
     console.error('togglePostReaction failed:', error);
     return null;

@@ -118,7 +118,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" sizes="192x192" href="/pwa-192x192.png" />
         <link rel="icon" sizes="512x512" href="/pwa-512x512.png" />
 
-        {/* 预连接关键域名 - 仅保留必要的 */}
+        {/* 预连接关键域名：文章、评论、浏览量都从 Supabase（新加坡）直读，
+            提前建好连接，页面水合后的第一个请求不用再等 DNS + TCP + TLS */}
+        <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tdiknrktmgbetvcyhdav.supabase.co'} />
 
         {/* DNS预取 */}
 

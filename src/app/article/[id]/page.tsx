@@ -221,13 +221,13 @@ export default function ArticlePage() {
         });
       }
 
-      // 更新任务进度（无论 RPC 还是回退，成功即计）
-      if (updateProgress) {
-        try {
-          await updateProgress(TASK_ACTIONS.LIKE, 1);
-        } catch (taskError) {
+      // 更新任务进度：不阻塞，点赞结果确定后就立即释放按钮（实测这一步是一次
+      // 独立的跨境往返，中位约 420ms；原先 await 它，按钮要多禁用这么久）。
+      // 只在切换成功（RPC 成功或回退路径成功）时计数，失败的点击不算点赞。
+      if (result && updateProgress) {
+        updateProgress(TASK_ACTIONS.LIKE, 1).catch((taskError) => {
           console.error('更新任务进度失败:', taskError);
-        }
+        });
       }
     } catch (error) {
       console.error('处理反应失败:', error);
@@ -278,7 +278,7 @@ export default function ArticlePage() {
             console.error('记录文章浏览失败:', viewError);
           });
 
-          const adjacentPromise = getAdjacentArticles(post_id)
+          const adjacentPromise = getAdjacentArticles(post_id, articleData.created_at)
             .then((adjacentArticles) => {
               setPrevArticle(adjacentArticles.prev);
               setNextArticle(adjacentArticles.next);

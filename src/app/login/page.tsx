@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/utils/supabase-config';
 import { useAuth } from '@/utils/auth-context';
 import { updateProfileLastLogin, getConsecutiveLogins, isFirstLoginOfDay, updateTaskProgress } from '@/utils/task';
@@ -13,6 +14,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [passkeySupported, setPasskeySupported] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
   const router = useRouter();
@@ -24,6 +27,73 @@ export default function LoginPage() {
       router.replace('/');
     }
   }, [userProfile, router]);
+
+  // WebAuthn 需要安全上下文与平台认证器；服务端渲染时不支持，避免 hydration 不一致
+  useEffect(() => {
+    setPasskeySupported(
+      typeof window !== 'undefined' &&
+        typeof window.PublicKeyCredential !== 'undefined' &&
+        typeof navigator.credentials?.get === 'function'
+    );
+  }, []);
+
+  // 邮箱密码与通行密钥登录共用同一套资料/连续登录/每日任务链路
+  const completeLogin = useCallback(
+    async (user: User) => {
+      const { data: freshProfile } = await supabase
+        .from('profiles')
+        .select('last_login, consecutive_logins')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      const consecutive_login_days = getConsecutiveLogins(
+        freshProfile?.last_login ?? null,
+        freshProfile?.consecutive_logins ?? 0
+      );
+      const isFirstToday = isFirstLoginOfDay(freshProfile?.last_login ?? null);
+
+      await updateProfileLastLogin(user.id, consecutive_login_days);
+
+      if (isFirstToday) {
+        updateTaskProgress(user.id, 'login', 1).catch((e) => console.error('login task error:', e));
+        updateTaskProgress(user.id, 'consecutive_login', consecutive_login_days, true).catch((e) =>
+          console.error('consecutive task error:', e)
+        );
+      }
+
+      await refreshProfile();
+    },
+    [refreshProfile]
+  );
+
+  const handlePasskeyLogin = async () => {
+    setPasskeyLoading(true);
+    setMessage('');
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPasskey();
+      if (error) throw error;
+      if (!data?.user) throw new Error('未获取到登录用户');
+
+      await completeLogin(data.user);
+      setMessage('登录成功！正在跳转…');
+      setMessageType('success');
+      setTimeout(() => router.replace('/'), 1000);
+    } catch (error) {
+      const code = (error as { code?: string; error_code?: string })?.code ||
+        (error as { error_code?: string })?.error_code;
+      let text = error instanceof Error ? error.message : '通行密钥登录失败';
+      if (code === 'passkey_disabled') {
+        text = '通行密钥尚未在服务端启用，请先用邮箱密码登录';
+      } else if (error instanceof Error && error.name === 'NotAllowedError') {
+        text = '已取消验证或验证超时，请重试';
+      }
+      setMessage(text);
+      setMessageType('error');
+    } finally {
+      setPasskeyLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,29 +110,7 @@ export default function LoginPage() {
         if (error) throw error;
 
         if (data.user) {
-          // 拉取数据库里的最新 profile（闭包里的 userProfile 是登录前的旧值）
-          const { data: freshProfile } = await supabase
-            .from('profiles')
-            .select('last_login, consecutive_logins')
-            .eq('user_id', data.user.id)
-            .maybeSingle();
-
-          const consecutive_login_days = getConsecutiveLogins(
-            freshProfile?.last_login ?? null,
-            freshProfile?.consecutive_logins ?? 0
-          );
-          const isFirstToday = isFirstLoginOfDay(freshProfile?.last_login ?? null);
-
-          await updateProfileLastLogin(data.user.id, consecutive_login_days);
-
-          // 上报任务进度：每日登录/周活跃/初来乍到（仅当天首次登录计数）
-          if (isFirstToday) {
-            updateTaskProgress(data.user.id, 'login', 1).catch((e) => console.error('login task error:', e));
-            updateTaskProgress(data.user.id, 'consecutive_login', consecutive_login_days, true).catch((e) => console.error('consecutive task error:', e));
-          }
-
-          // 刷新auth context
-          await refreshProfile();
+          await completeLogin(data.user);
 
           setMessage('登录成功！正在跳转…');
           setMessageType('success');
@@ -211,6 +259,44 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          {/* 通行密钥（面容 / 指纹）登录，需设备已录入生物识别并注册过通行密钥 */}
+          {isLogin && passkeySupported && (
+            <>
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                  <div className="w-full border-t border-gray-200 dark:border-gray-800" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="px-3 bg-white dark:bg-gray-900 text-gray-400 dark:text-gray-500">
+                    或使用通行密钥
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handlePasskeyLogin}
+                disabled={passkeyLoading || loading}
+                className="w-full flex items-center justify-center gap-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/70 text-gray-800 dark:text-gray-100 py-2.5 px-4 rounded-lg text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:translate-y-px"
+              >
+                {passkeyLoading ? (
+                  <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 11a3 3 0 0 1 3 3c0 2.5-.5 4.5-1.2 6" />
+                    <path d="M8.5 14a3.5 3.5 0 0 1 7 0" />
+                    <path d="M5.5 14a6.5 6.5 0 0 1 13 0" />
+                    <path d="M2.5 14a9.5 9.5 0 0 1 19 0" />
+                    <path d="M12 20v2" />
+                  </svg>
+                )}
+                {passkeyLoading ? '等待设备验证…' : '使用面容 / 指纹登录'}
+              </button>
+              <p className="mt-2 text-center text-xs text-gray-400 dark:text-gray-500">
+                需先在个人中心绑定通行密钥
+              </p>
+            </>
+          )}
 
           {/* 其他选项 */}
           <div className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">

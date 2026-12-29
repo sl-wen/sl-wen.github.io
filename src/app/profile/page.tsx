@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useAuth } from '@/utils/auth-context';
@@ -9,13 +9,30 @@ import { Button, Input, Card, Alert } from '@/components/ui';
 import TaskProgressComponent from '@/components/TaskProgress';
 import TaskHistoryComponent from '@/components/TaskHistory';
 
+interface PasskeyItem {
+  id: string;
+  friendly_name?: string;
+  created_at: string;
+  last_used_at?: string;
+}
+
 export default function ProfilePage() {
   const { userProfile, refreshProfile, loading: authLoading } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
-  const [activeTab, setActiveTab] = useState<'profile' | 'tasks' | 'history'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'tasks' | 'history' | 'security'>('profile');
+
+  // 通行密钥状态
+  const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeySupported, setPasskeySupported] = useState(false);
+  const [passkeyNotice, setPasskeyNotice] = useState('');
+  const [passkeyNoticeType, setPasskeyNoticeType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
 
   // 表单状态
   const [formData, setFormData] = useState({
@@ -96,6 +113,100 @@ export default function ProfilePage() {
     }));
   };
 
+  const describePasskeyError = (error: unknown): string => {
+    const code =
+      (error as { code?: string; error_code?: string })?.code ||
+      (error as { error_code?: string })?.error_code;
+    if (code === 'passkey_disabled') return '通行密钥尚未在服务端启用，请联系站长';
+    if (error instanceof Error && error.name === 'NotAllowedError') return '已取消验证或验证超时';
+    return error instanceof Error ? error.message : '操作失败';
+  };
+
+  const loadPasskeys = useCallback(async () => {
+    setPasskeyLoading(true);
+    try {
+      const { data, error } = await supabase.auth.passkey.list();
+      if (error) throw error;
+      setPasskeys((data ?? []) as PasskeyItem[]);
+    } catch (error) {
+      setPasskeyNoticeType('error');
+      setPasskeyNotice(describePasskeyError(error));
+    } finally {
+      setPasskeyLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setPasskeySupported(
+      typeof window !== 'undefined' &&
+        typeof window.PublicKeyCredential !== 'undefined' &&
+        typeof navigator.credentials?.create === 'function'
+    );
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'security' && userProfile?.user_id) {
+      void loadPasskeys();
+    }
+  }, [activeTab, userProfile?.user_id, loadPasskeys]);
+
+  const handleRegisterPasskey = async () => {
+    setPasskeyBusy(true);
+    setPasskeyNotice('');
+    try {
+      const { error } = await supabase.auth.registerPasskey();
+      if (error) throw error;
+      setPasskeyNoticeType('success');
+      setPasskeyNotice('绑定成功，下次登录可使用面容 / 指纹');
+      await loadPasskeys();
+    } catch (error) {
+      setPasskeyNoticeType('error');
+      setPasskeyNotice(describePasskeyError(error));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const handleRenamePasskey = async (passkeyId: string) => {
+    const friendlyName = editingName.trim();
+    if (!friendlyName) return;
+    setPasskeyBusy(true);
+    setPasskeyNotice('');
+    try {
+      const { error } = await supabase.auth.passkey.update({ passkeyId, friendlyName });
+      if (error) throw error;
+      setEditingId(null);
+      setPasskeyNoticeType('success');
+      setPasskeyNotice('名称已更新');
+      await loadPasskeys();
+    } catch (error) {
+      setPasskeyNoticeType('error');
+      setPasskeyNotice(describePasskeyError(error));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const handleDeletePasskey = async (passkeyId: string) => {
+    if (!window.confirm('确定删除这把通行密钥吗？删除后该设备将无法用它登录（仍可使用邮箱密码）')) {
+      return;
+    }
+    setPasskeyBusy(true);
+    setPasskeyNotice('');
+    try {
+      const { error } = await supabase.auth.passkey.delete({ passkeyId });
+      if (error) throw error;
+      setPasskeyNoticeType('success');
+      setPasskeyNotice('已删除该通行密钥');
+      await loadPasskeys();
+    } catch (error) {
+      setPasskeyNoticeType('error');
+      setPasskeyNotice(describePasskeyError(error));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
   // 显示加载状态
   if (authLoading) {
     return (
@@ -154,7 +265,8 @@ export default function ProfilePage() {
           {([
             ['profile', '个人资料'],
             ['tasks', '任务进度'],
-            ['history', '任务历史']
+            ['history', '任务历史'],
+            ['security', '通行密钥']
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -270,6 +382,125 @@ export default function ProfilePage() {
 
         {activeTab === 'history' && (
           <TaskHistoryComponent />
+        )}
+
+        {activeTab === 'security' && (
+          <Card size="md">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">通行密钥</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                用设备的面容 / 指纹快速登录。生物识别只在本机解锁私钥，本站仅保存公钥；邮箱密码登录始终可用。
+              </p>
+            </div>
+
+            {passkeyNotice && (
+              <Alert variant={passkeyNoticeType} className="mb-6">
+                {passkeyNotice}
+              </Alert>
+            )}
+
+            {!passkeySupported ? (
+              <p className="text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4">
+                当前浏览器或设备不支持 WebAuthn 通行密钥，请继续使用邮箱密码登录。
+              </p>
+            ) : (
+              <>
+                <div className="mb-6 flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={handleRegisterPasskey}
+                    disabled={passkeyBusy}
+                  >
+                    {passkeyBusy ? '等待设备验证…' : '绑定当前设备'}
+                  </Button>
+                  <span className="text-xs text-gray-400 dark:text-gray-500">
+                    需设备已录入面容 / 指纹或 PIN
+                  </span>
+                </div>
+
+                {passkeyLoading ? (
+                  <p className="text-sm text-gray-500 dark:text-gray-400">加载中…</p>
+                ) : passkeys.length === 0 ? (
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    尚未绑定通行密钥。绑定后即可在登录页一键刷脸 / 指纹登录。
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-gray-200 dark:divide-gray-800 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden">
+                    {passkeys.map((passkey) => (
+                      <li key={passkey.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div className="min-w-0">
+                          {editingId === passkey.id ? (
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={editingName}
+                                maxLength={120}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                className="px-2.5 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => handleRenamePasskey(passkey.id)}
+                                disabled={passkeyBusy || !editingName.trim()}
+                              >
+                                保存
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setEditingId(null)}
+                              >
+                                取消
+                              </Button>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                                {passkey.friendly_name || '未命名通行密钥'}
+                              </div>
+                              <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                                创建于 {new Date(passkey.created_at).toLocaleString('zh-CN')}
+                                {passkey.last_used_at &&
+                                  ` · 最近使用 ${new Date(passkey.last_used_at).toLocaleString('zh-CN')}`}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                        {editingId !== passkey.id && (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setEditingId(passkey.id);
+                                setEditingName(passkey.friendly_name || '');
+                              }}
+                              disabled={passkeyBusy}
+                            >
+                              重命名
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeletePasskey(passkey.id)}
+                              disabled={passkeyBusy}
+                            >
+                              删除
+                            </Button>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </Card>
         )}
       </div>
     </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import './game.css';
 
 export const metadata: Metadata = {
   title: 'Tiny Defense — 3D塔防',

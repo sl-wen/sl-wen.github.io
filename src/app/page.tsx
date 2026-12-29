@@ -25,10 +25,11 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen">
-      {/* 英雄区块 - 克制编辑感：单一蓝色 accent，去掉彩虹渐变与装饰球 */}
+      {/* 英雄区块 - editorial 克制浅色 / aurora 极光深色，由主题 token 切换 */}
       <section className="relative border-b border-gray-200/70 dark:border-gray-800/70 bg-white dark:bg-gray-950 overflow-hidden">
-        {/* 极淡网格纹理，唯一氛围层 */}
+        {/* 极淡网格纹理 + 极光光晕（静态合成层，仅 opacity 随主题过渡） */}
         <div className="absolute inset-0 bg-grid-fade pointer-events-none" />
+        <div className="hero-aurora" aria-hidden="true" />
 
         <div className="container mx-auto px-4 pt-14 pb-12 md:pt-20 md:pb-16 relative z-10">
           <div className="max-w-3xl mx-auto">
@@ -39,7 +40,7 @@ export default function HomePage() {
               </p>
 
               {/* 主标题 - 同字体加粗强调，不用渐变字 */}
-              <h1 className="animate-rise-in text-4xl md:text-5xl font-bold tracking-tight leading-[1.1] text-gray-900 dark:text-gray-50" style={{ animationDelay: '60ms' }}>
+              <h1 className="animate-rise-in hero-title text-4xl md:text-5xl font-bold tracking-tight leading-[1.1] text-gray-900 dark:text-gray-50" style={{ animationDelay: '60ms' }}>
                 鱼鱼的博客
                 <span className="block mt-3 text-xl md:text-2xl font-normal text-gray-500 dark:text-gray-400">
                   分享知识，记录成长

@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/utils/auth-context';
+import { useTheme } from '@/components/ThemeProvider';
 import { incrementVisitCount } from '@/utils/stats';
 import { supabase } from '@/utils/supabase-config';
 import Image from 'next/image';
@@ -12,6 +13,7 @@ import React, { useEffect, useRef, useState } from 'react';
 const Header: React.FC = () => {
   // 获取用户认证信息
   const { userProfile } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   // 移动端菜单展开状态
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // 用户下拉菜单展开状态
@@ -114,7 +116,29 @@ const Header: React.FC = () => {
   const navItems =
     mounted && userProfile ? [...baseNavItems, ...userNavItems] : baseNavItems;
 
-  const headerCls = `sticky top-0 z-40 w-full border-b backdrop-blur transition-all duration-300 pwa-safe-header supports-[backdrop-filter]:bg-white/60 ${
+  // 主题切换：editorial 克制浅色 / aurora 极光深色，仅图标与文字变化，无布局偏移
+  const themeButton = (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={theme === 'aurora' ? '切换为克制浅色' : '切换为极光深色'}
+      title={theme === 'aurora' ? '切换为克制浅色' : '切换为极光深色'}
+      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2.5 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 hover:border-blue-400 dark:hover:border-blue-500 active:scale-95 transition-all duration-200"
+    >
+      {theme === 'aurora' ? (
+        <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+        </svg>
+      ) : (
+        <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+        </svg>
+      )}
+      <span className="hidden sm:inline">{theme === 'aurora' ? '浅色' : '极光'}</span>
+    </button>
+  );
+
+  const headerCls = `sticky top-0 z-40 w-full border-b backdrop-blur transition-all duration-300 pwa-safe-header ${
     scrolled
       ? 'border-gray-200/80 dark:border-gray-700/80 bg-white/85 dark:bg-gray-900/85 shadow-sm'
       : 'border-transparent bg-white/60 dark:bg-gray-900/60'
@@ -122,7 +146,7 @@ const Header: React.FC = () => {
   // 在组件挂载之前返回占位内容 - 避免布局偏移
   if (!mounted) {
     return (
-      <header className="sticky top-0 z-40 w-full border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+      <header className="sticky top-0 z-40 w-full border-b border-gray-200 bg-white/95 backdrop-blur">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
             {/* Logo区域 */}
@@ -151,6 +175,7 @@ const Header: React.FC = () => {
 
             {/* 登录按钮占位符 */}
             <div className="flex items-center space-x-4">
+              {themeButton}
               <Link href="/login" className="btn-primary">
                 登录
               </Link>
@@ -215,6 +240,7 @@ const Header: React.FC = () => {
 
             {/* 用户菜单或登录按钮区域 */}
             <div className="flex items-center space-x-4">
+              {themeButton}
               {userProfile ? (
                 // 已登录用户的下拉菜单
                 <div className="relative" ref={dropdownRef}>
@@ -240,7 +266,7 @@ const Header: React.FC = () => {
 
                   {/* 用户下拉菜单内容 */}
                   {isDropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-gray-800 py-1.5 shadow-lg ring-1 ring-gray-200/80 dark:ring-gray-700 focus:outline-none">
+                    <div className="menu-pop absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-gray-800 py-1.5 shadow-lg ring-1 ring-gray-200/80 dark:ring-gray-700 focus:outline-none">
                       <Link
                         href="/profile"
                         onClick={() => setIsDropdownOpen(false)}
@@ -315,7 +341,7 @@ const Header: React.FC = () => {
 
         {/* 移动端展开菜单 */}
         {isMenuOpen && (
-          <div className="md:hidden border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+          <div className="menu-pop md:hidden border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
             <div className="space-y-1 px-4 pb-3 pt-2">
               {navItems.map((item) => (
                 <Link

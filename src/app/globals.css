@@ -1,8 +1,41 @@
+/* 游戏专用样式见 src/app/topdown/game.css（仅 /topdown 路由加载） */
+
 @import "tailwindcss";
 
 /* Tailwind v4 需显式声明 JS 插件（v4 不再自动读 tailwind.config.js 的 plugins）
    没有 .prose 样式 = 文章页 markdown 裸奔（2026-10-09 修复） */
 @plugin "@tailwindcss/typography";
+
+/* Tailwind v4 默认 dark: 跟随媒体查询；改为 .dark 类驱动，使主题切换可覆盖系统偏好 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ===== 设计 Token（2026-12-29）：editorial 克制浅色 / aurora 极光深色 =====
+   35 个页面通过现有 dark: 类 + 下列语义 token 自动继承，无需逐页重写 */
+:root {
+  --ui-accent: #2563eb;
+  --ui-accent-2: #3b82f6;
+  --ui-accent-text: #ffffff;
+  --ui-glow-a: rgba(59, 130, 246, 0.10);
+  --ui-glow-b: rgba(148, 163, 184, 0.08);
+  --ui-spot: rgba(37, 99, 235, 0.08);
+  --ui-halo: rgba(37, 99, 235, 0.22);
+  --ui-grid: rgba(100, 116, 139, 0.08);
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-t-fast: 150ms;
+  --ui-t-normal: 240ms;
+  --ui-t-slow: 420ms;
+}
+
+html[data-theme="aurora"] {
+  --ui-accent: #38bdf8;
+  --ui-accent-2: #818cf8;
+  --ui-accent-text: #04121f;
+  --ui-glow-a: rgba(56, 189, 248, 0.22);
+  --ui-glow-b: rgba(129, 140, 248, 0.18);
+  --ui-spot: rgba(56, 189, 248, 0.12);
+  --ui-halo: rgba(56, 189, 248, 0.28);
+  --ui-grid: rgba(148, 163, 184, 0.07);
+}
 
 /* 关键渲染路径优化 */
 @layer base {
@@ -291,9 +324,26 @@
     @apply bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 font-medium py-2 px-4 rounded-lg border border-gray-200 dark:border-gray-700 transition-colors duration-200;
   }
 
-  /* 卡片组件（轻度阴影，hover 微抬升，蓝框只作提示不抢戏） */
+  /* 卡片组件（轻度阴影，hover 微抬升 + 游标微光；微光由 --mx/--my 驱动，仅 opacity 过渡） */
   .card {
+    --mx: 50%;
+    --my: 50%;
+    --spot-op: 0;
     @apply bg-white dark:bg-gray-800 rounded-xl shadow-sm transition-all duration-300 border border-gray-200/80 dark:border-gray-700/80 hover:shadow-md hover:border-gray-300/80 dark:hover:border-gray-600/80 hover:-translate-y-0.5;
+    position: relative;
+  }
+  .card:hover {
+    --spot-op: 1;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--spot-op);
+    background: radial-gradient(240px circle at var(--mx) var(--my), var(--ui-spot), transparent 72%);
+    transition: opacity var(--ui-t-normal) var(--ui-ease);
   }
 
   /* 输入框组件 */
@@ -387,7 +437,7 @@
 
   /* ======== UI 风格收敛：2026-10-10（去彩虹渐变/装饰堆叠，单一蓝 accent + 中性灰基底） ======== */
 
-  /* 主标题强调（同字体加粗，不再渐变字；保留类名兼容旧引用） */
+  /* 主标题强调：editorial 保持单色，aurora 启用极光渐变 */
   .text-gradient-hero {
     @apply bg-clip-text text-transparent;
     background-image: linear-gradient(135deg, #1d4ed8 0%, #1d4ed8 100%);
@@ -395,19 +445,67 @@
   .dark .text-gradient-hero {
     background-image: linear-gradient(135deg, #93c5fd 0%, #93c5fd 100%);
   }
-  /* 网格纹理背景（hero 氛围） */
+  html[data-theme="aurora"] .text-gradient-hero {
+    background-image: linear-gradient(100deg, var(--ui-accent), var(--ui-accent-2));
+  }
+  /* 首页主标题：editorial 保持黑字，aurora 启用极光渐变 */
+  html[data-theme="aurora"] .hero-title {
+    background-image: linear-gradient(100deg, var(--ui-accent), var(--ui-accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* 网格纹理背景（hero 氛围，token 驱动） */
   .bg-grid-fade {
     background-image:
-      linear-gradient(to right, rgba(100, 116, 139, 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(100, 116, 139, 0.08) 1px, transparent 1px);
+      linear-gradient(to right, var(--ui-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--ui-grid) 1px, transparent 1px);
     background-size: 44px 44px;
     mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 30%, transparent 75%);
     -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 30%, transparent 75%);
   }
-  .dark .bg-grid-fade {
-    background-image:
-      linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+
+  /* 极光光晕层：静态 filter，仅 opacity 随主题切换，不参与逐帧动画 */
+  .hero-aurora {
+    position: absolute;
+    inset: -18% -10% auto -10%;
+    height: 480px;
+    pointer-events: none;
+    background:
+      radial-gradient(46% 48% at 28% 34%, var(--ui-glow-a), transparent 72%),
+      radial-gradient(40% 44% at 72% 22%, var(--ui-glow-b), transparent 72%);
+    filter: blur(14px);
+    opacity: 0.95;
+    transition: opacity var(--ui-t-slow) var(--ui-ease);
+  }
+  html:not([data-theme="aurora"]) .hero-aurora {
+    opacity: 0.35;
+  }
+
+  /* aurora 主题下的主按钮与强调色 */
+  html[data-theme="aurora"] .btn-primary {
+    background-image: linear-gradient(120deg, var(--ui-accent), var(--ui-accent-2));
+    color: var(--ui-accent-text);
+    box-shadow: 0 10px 26px -12px var(--ui-halo);
+  }
+  html[data-theme="aurora"] .btn-primary:hover {
+    box-shadow: 0 16px 34px -12px var(--ui-halo);
+  }
+
+  /* 文章阅读进度条（固定顶部，transform 合成层） */
+  .reading-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 60;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, var(--ui-accent), var(--ui-accent-2));
+    will-change: transform;
+    pointer-events: none;
   }
 
   /* 玻璃拟态统计卡（首页已改内联数字，此类保留兜底；hover 阴影同步收蓝） */
@@ -426,13 +524,23 @@
     box-shadow: 0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06);
   }
 
-  /* 卡片入场动画（列表逐条上浮） */
+  /* 卡片入场动画（列表逐条上浮；统一 motion token） */
   @keyframes rise-in {
     from { opacity: 0; transform: translateY(16px); }
     to { opacity: 1; transform: translateY(0); }
   }
   .animate-rise-in {
-    animation: rise-in .5s cubic-bezier(.22,1,.36,1) both;
+    animation: rise-in var(--ui-t-slow) var(--ui-ease) both;
+  }
+
+  /* 菜单弹出（仅 transform / opacity） */
+  @keyframes menu-pop {
+    from { opacity: 0; transform: translateY(-6px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .menu-pop {
+    animation: menu-pop var(--ui-t-fast) var(--ui-ease) both;
+    transform-origin: top right;
   }
 
   /* 文本选择优化 */
@@ -482,326 +590,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-/* 游戏相关样式 */
-.kbd {
-  @apply inline-flex items-center px-3 py-1.5 text-xs font-mono bg-slate-100 text-slate-800 border border-slate-300 rounded-md shadow-sm transition-all duration-200 hover:bg-slate-200 hover:shadow-md;
-}
-
-.dark .kbd {
-  @apply bg-slate-800 text-slate-200 border-slate-600 hover:bg-slate-700;
-}
-
-/* 现代游戏容器样式 */
-.game-container {
-  position: relative;
-  overflow: hidden;
-  border-radius: 1rem;
-  box-shadow:
-    0 25px 50px -12px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.05);
-  background: linear-gradient(145deg, #1e293b, #0f172a);
-}
-
-/* 增强的游戏加载动画 */
-.game-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  position: relative;
-  overflow: hidden;
-}
-
-.game-loading::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
-  animation: shimmer 2s infinite;
-}
-
-.game-loading-spinner {
-  width: 4rem;
-  height: 4rem;
-  border: 0.3rem solid rgba(255, 255, 255, 0.2);
-  border-top: 0.3rem solid #ffffff;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  position: relative;
-}
-
-.game-loading-spinner::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 1rem;
-  height: 1rem;
-  background: #ffffff;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    left: -100%;
-  }
-
-  100% {
-    left: 100%;
-  }
-}
-
-@keyframes pulse {
-
-  0%,
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-
-  50% {
-    opacity: 0.5;
-    transform: translate(-50%, -50%) scale(0.8);
-  }
-}
-
-/* 游戏UI增强样式 */
-.game-ui-panel {
-  backdrop-filter: blur(10px);
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.3),
-    0 0 0 1px rgba(255, 255, 255, 0.05);
-}
-
-.game-button {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  transform: translateZ(0);
-}
-
-.game-button:hover {
-  transform: translateY(-2px) translateZ(0);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-}
-
-.game-button:active {
-  transform: translateY(0) scale(0.95) translateZ(0);
-}
-
-/* 游戏容器优化样式 */
-.game-container {
-  /* 防止触摸滚动和缩放 */
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-
-  /* 防止iOS Safari的弹跳效果 */
-  overscroll-behavior: none;
-  -webkit-overflow-scrolling: touch;
-
-  /* 优化触摸响应 */
-  -ms-touch-action: none;
-  -webkit-user-drag: none;
-
-  /* 确保硬件加速 */
-  transform: translateZ(0);
-  will-change: transform;
-
-  /* 防止文本选择和上下文菜单 */
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
-
-  /* 移动设备优化 */
-  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
-  -webkit-focus-ring-color: rgba(0, 0, 0, 0);
-  outline: none;
-}
-
-/* 响应式游戏布局 */
-@media (max-width: 768px) {
-  .game-container {
-    /* 移动设备上的额外优化 */
-    -webkit-overflow-scrolling: auto;
-    overscroll-behavior-y: none;
-    overscroll-behavior-x: none;
-
-    /* 防止iOS Safari地址栏影响 */
-    min-height: 100vh;
-    min-height: -webkit-fill-available;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  .game-container {
-    /* 横屏模式优化 */
-    height: 100vh;
-    height: -webkit-fill-available;
-  }
-}
-
-/* 虚拟控制器样式优化 */
-.virtual-joystick {
-  touch-action: none;
-  pointer-events: auto;
-  z-index: 1000;
-
-  /* 防止意外选择 */
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  user-select: none;
-
-  /* 优化触摸响应 */
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* 全屏模式下的虚拟控制器优化 */
-.game-container:fullscreen .virtual-joystick,
-.game-container.fullscreen-simulated .virtual-joystick {
-  z-index: 10001 !important;
-  position: fixed !important;
-
-  /* 确保在全屏模式下可见 */
-  visibility: visible !important;
-  opacity: 1 !important;
-
-  /* 防止被游戏画布覆盖 */
-  pointer-events: auto !important;
-}
-
-.action-button {
-  touch-action: none;
-  pointer-events: auto;
-  z-index: 1010;
-
-  /* 防止长按菜单 */
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-
-  /* 触摸反馈优化 */
-  -webkit-tap-highlight-color: rgba(255, 255, 255, 0.1);
-  transition: transform 0.1s ease-out;
-}
-
-/* 全屏模式下的动作按钮优化 */
-.game-container:fullscreen .action-button,
-.game-container.fullscreen-simulated .action-button {
-  z-index: 10011 !important;
-  position: fixed !important;
-
-  /* 确保在全屏模式下可见 */
-  visibility: visible !important;
-  opacity: 1 !important;
-
-  /* 防止被游戏画布覆盖 */
-  pointer-events: auto !important;
-}
-
-/* 全屏模式下的Phaser游戏画布优化 */
-.game-container:fullscreen canvas,
-.game-container.fullscreen-simulated canvas {
-  /* 确保画布不会覆盖UI元素 */
-  z-index: 1 !important;
-
-  /* 保持触摸事件穿透到控制器 */
-  pointer-events: auto;
-
-  /* 防止画布阻止触摸事件 */
-  touch-action: none;
-}
-
-/* 全屏游戏容器样式已在上面定义，此处删除重复 */
-
-/* 确保全屏时body不会有滚动条 - 已在上面定义，此处删除重复 */
-
-.action-button:active {
-  transform: scale(0.95);
-}
-
-/* 键盘样式优化 */
-.kbd {
-  @apply inline-flex items-center justify-center px-2 py-1 text-xs font-mono bg-slate-700 text-slate-200 border border-slate-600 rounded shadow-sm min-w-[2rem];
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
-}
-
-/* 移动端游戏优化样式 */
-@media (max-width: 768px) {
-
-  /* 游戏容器移动端优化 */
-  .game-container {
-    touch-action: manipulation;
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
-  }
-
-  /* 游戏按钮移动端优化 */
-  .game-button {
-    min-height: 44px;
-    min-width: 44px;
-    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
-    touch-action: manipulation;
-  }
-
-  /* 游戏菜单项移动端优化 */
-  .game-menu-item {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
-
-  /* 防止iOS缩放 */
-  input[type="text"],
-  input[type="number"],
-  input[type="email"],
-  input[type="password"] {
-    font-size: 16px;
-  }
-}
-
-/* 游戏画布优化 */
-canvas {
-  touch-action: manipulation;
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-/* 游戏UI层优化 */
-.game-ui-layer {
-  pointer-events: auto;
-  z-index: 1000;
-}
-
-/* 移动端触摸反馈 */
-@media (hover: none) and (pointer: coarse) {
-  .touch-feedback:active {
-    transform: scale(0.95);
-    transition: transform 0.1s ease;
   }
 }
 

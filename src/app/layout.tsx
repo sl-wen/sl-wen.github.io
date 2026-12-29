@@ -3,6 +3,8 @@ import ResourcePreloader from '@/components/ResourcePreloader';
 import RouteVisibility from '@/components/RouteVisibility';
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
 import { AuthProvider } from '@/utils/auth-context';
+import { ThemeProvider } from '@/components/ThemeProvider';
+import SpotlightEffect from '@/components/SpotlightEffect';
 import type { Metadata, Viewport } from 'next';
 import dynamic from 'next/dynamic';
 import { Inter } from 'next/font/google';
@@ -76,7 +78,7 @@ export const viewport: Viewport = {
 // 根布局组件 - 定义整个应用的基础HTML结构
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" className="scroll-smooth">
+    <html lang="zh-CN" className="scroll-smooth" suppressHydrationWarning>
       <head>
         {/* PWA清单文件 - 定义渐进式Web应用的配置 */}
         <link rel="manifest" href="/manifest.json" />
@@ -126,11 +128,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         {/* Google AdSense 账户配置 */}
         <meta name="google-adsense-account" content="ca-pub-1720681484068261" />
+
+        {/* 主题防闪烁：在首屏绘制前同步应用已保存主题，未保存时跟随系统 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=localStorage.getItem('blog-theme');var d=s?s==='aurora':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'aurora':'editorial';r.classList.toggle('dark',d);}catch(e){}})();`
+          }}
+        />
       </head>
       <body className={`${inter.className} antialiased`}>
         {/* 认证提供者 - 为整个应用提供用户认证上下文 */}
+        <ThemeProvider>
         <AuthProvider>
-          <div className="min-h-screen flex flex-col bg-gray-50">
+          <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
             {/* 页面头部导航 - 在 /topdown 隐藏 */}
             <RouteVisibility hideOn={["/topdown"]}>
               <Header />
@@ -150,27 +160,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <StatusMessages />
           </div>
         </AuthProvider>
+        </ThemeProvider>
+
+        {/* 卡片游标微光（事件委托，rAF 节流） */}
+        <SpotlightEffect />
 
         {/* Service Worker注册 - 启用离线功能和缓存 */}
         <ServiceWorkerRegistration />
 
-
         {/* 资源预加载器 - 预加载重要资源以提升性能 */}
         <ResourcePreloader />
-
-
-        {/* 深色模式脚本 - 根据系统偏好设置初始主题 */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if (typeof window !== 'undefined') {
-                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                  document.documentElement.classList.add('dark');
-                }
-              }
-            `
-          }}
-        />
       </body>
     </html>
   );

@@ -2,6 +2,7 @@
 import Icon from '@/components/Icon';
 
 import CommentSection from '@/components/CommentSection';
+import ReadingProgress from '@/components/ReadingProgress';
 import Loading from '@/components/Loading';
 import { Article, getAdjacentArticles, getArticleById } from '@/utils/articleService';
 import { getPostReaction, clearAllReactionCache } from '@/utils/reactionService';
@@ -369,6 +370,7 @@ export default function ArticlePage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <ReadingProgress />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* 面包屑返回 - 轻量导航 */}
         <div className="mb-5">

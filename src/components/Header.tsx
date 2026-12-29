@@ -123,7 +123,7 @@ const Header: React.FC = () => {
       onClick={toggleTheme}
       aria-label={theme === 'aurora' ? '切换为克制浅色' : '切换为极光深色'}
       title={theme === 'aurora' ? '切换为克制浅色' : '切换为极光深色'}
-      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2.5 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 hover:border-blue-400 dark:hover:border-blue-500 active:scale-95 transition-all duration-200"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2.5 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 hover:border-blue-400 dark:hover:border-blue-500 active:scale-95 transition-all duration-200"
     >
       {theme === 'aurora' ? (
         <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
@@ -147,17 +147,17 @@ const Header: React.FC = () => {
   if (!mounted) {
     return (
       <header className="sticky top-0 z-40 w-full border-b border-gray-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between gap-2">
             {/* Logo区域 */}
             <Link
               href="/"
-              className="flex items-center space-x-2 hover:opacity-80 transition-opacity"
+              className="flex shrink-0 items-center space-x-2 hover:opacity-80 transition-opacity"
             >
               <div className="relative h-8 w-8 rounded-full overflow-hidden">
                 <Image src={defaultLogoUrl} alt="Logo" fill className="object-cover" />
               </div>
-              <span className="text-lg md:text-xl font-bold tracking-tight text-gray-900 dark:text-white">鱼鱼的博客</span>
+              <span className="whitespace-nowrap text-base sm:text-lg md:text-xl font-bold tracking-tight text-gray-900 dark:text-white">鱼鱼的博客</span>
             </Link>
 
             {/* 桌面端导航菜单 */}
@@ -174,12 +174,12 @@ const Header: React.FC = () => {
             </nav>
 
             {/* 登录按钮占位符 */}
-            <div className="flex items-center space-x-4">
+            <div className="flex shrink-0 items-center space-x-2 sm:space-x-4">
               {themeButton}
               <Link href="/login" className="btn-primary">
                 登录
               </Link>
-              <button className="md:hidden rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+              <button className="md:hidden shrink-0 rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                 <span className="sr-only">打开菜单</span>
                 <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path
@@ -200,12 +200,12 @@ const Header: React.FC = () => {
     <>
       {/* 桌面端头部导航 */}
       <header className={headerCls}>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className={`flex items-center justify-between pwa-header-content transition-all duration-300 ${scrolled ? 'h-13' : 'h-16'}`}>
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+          <div className={`flex items-center justify-between gap-2 pwa-header-content transition-all duration-300 ${scrolled ? 'h-13' : 'h-16'}`}>
             {/* Logo和网站标题 */}
             <Link
               href="/"
-              className="flex items-center space-x-2 hover:opacity-80 transition-opacity"
+              className="flex shrink-0 items-center space-x-2 hover:opacity-80 transition-opacity"
             >
               <div className="relative h-8 w-8 rounded-full overflow-hidden">
                 <Image
@@ -222,7 +222,7 @@ const Header: React.FC = () => {
                   }}
                 />
               </div>
-              <span className="text-lg md:text-xl font-bold tracking-tight text-gray-900 dark:text-white">鱼鱼的博客</span>
+              <span className="whitespace-nowrap text-base sm:text-lg md:text-xl font-bold tracking-tight text-gray-900 dark:text-white">鱼鱼的博客</span>
             </Link>
 
             {/* 桌面端导航菜单 */}
@@ -239,16 +239,18 @@ const Header: React.FC = () => {
             </nav>
 
             {/* 用户菜单或登录按钮区域 */}
-            <div className="flex items-center space-x-4">
+            <div className="flex shrink-0 items-center space-x-2 sm:space-x-4">
               {themeButton}
               {userProfile ? (
                 // 已登录用户的下拉菜单
                 <div className="relative" ref={dropdownRef}>
                   <button
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    className="flex items-center space-x-2 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    className="flex shrink-0 max-w-[9rem] sm:max-w-none items-center space-x-1.5 sm:space-x-2 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   >
-                    <span>欢迎 {userProfile?.username}</span>
+                    <span className="min-w-0 truncate">
+                      <span className="hidden sm:inline">欢迎 </span>{userProfile?.username}
+                    </span>
                     <svg
                       className={`h-4 w-4 transform transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`}
                       fill="none"
@@ -303,7 +305,7 @@ const Header: React.FC = () => {
               {/* 移动端菜单按钮 */}
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="md:hidden rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                className="md:hidden shrink-0 rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
               >
                 <span className="sr-only">打开菜单</span>
                 {/* 汉堡菜单图标 */}

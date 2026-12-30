@@ -1370,6 +1370,14 @@ grant execute on function
   public.increment_post_views(uuid)
 to authenticated;
 
+-- pgcrypto / uuid-ossp 通用函数的 EXECUTE（上面的 REVOKE ALL ON ALL FUNCTIONS 会波及扩展函数）
+grant execute on function
+  public.crypt(text, text),
+  public.gen_salt(text),
+  public.gen_salt(text, integer),
+  public.uuid_generate_v4()
+to blog_app, authenticated, anon;
+
 -- auth 表：仅服务端 API 角色 blog_app 访问（浏览器不直连数据库）
 grant select, insert, update, delete on table
   auth.users, auth.webauthn_credentials, auth.webauthn_challenges

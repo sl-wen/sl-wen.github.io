@@ -13,7 +13,8 @@
 --      单事务内按 Asia/Shanghai 计算连续登录天数、原子更新 profiles
 --      (last_login / consecutive_logins / updated_at)、当天首次登录时推进
 --      'login' 与 'consecutive_login' 任务，并回读最新 profile，返回
---      {ok, profile, first_today, consecutive_logins}。
+--      {ok, profile, first_today, consecutive_logins, tasks}（tasks 为最新完整任务列表，
+--      供前端写入本地缓存，使首次打开任务页无需额外跨洋 RTT）。
 --   两个函数均强制 auth.uid() = p_user_id，仅授 EXECUTE 给 authenticated，
 --      收回 anon / public 执行权限；均 set search_path = public, pg_temp。
 --
@@ -125,6 +126,7 @@ declare
   v_days integer;
   v_first_today boolean;
   v_profile public.profiles%rowtype;
+  v_tasks jsonb;
 begin
   if v_uid is null or v_uid <> p_user_id then
     raise exception 'AUTH_REQUIRED' using errcode = '42501';
@@ -181,11 +183,24 @@ begin
     and username = v_username
   limit 1;
 
+  -- 登录时顺带幂等补齐/重置任务并聚合完整列表（DB 内 <5ms，不增加跨洋 RTT），
+  -- 前端写入 localStorage 任务缓存后，首次打开任务页即可瞬时渲染
+  perform public.init_user_tasks(p_user_id);
+
+  select coalesce(
+           jsonb_agg(to_jsonb(v) order by v.task_type_name asc, v.action_type desc),
+           '[]'::jsonb
+         )
+  into v_tasks
+  from public.user_tasks_view v
+  where v.user_id = p_user_id;
+
   return jsonb_build_object(
     'ok', true,
     'profile', case when found then to_jsonb(v_profile) else null::jsonb end,
     'first_today', v_first_today,
-    'consecutive_logins', v_days
+    'consecutive_logins', v_days,
+    'tasks', v_tasks
   );
 end;
 $$;

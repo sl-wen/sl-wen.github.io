@@ -5,13 +5,21 @@ import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/utils/supabase-config';
 import { useAuth, type UserProfile } from '@/utils/auth-context';
-import { updateProfileLastLogin, getConsecutiveLogins, isFirstLoginOfDay, updateTaskProgress } from '@/utils/task';
+import {
+  updateProfileLastLogin,
+  getConsecutiveLogins,
+  isFirstLoginOfDay,
+  updateTaskProgress,
+  cacheUserTasks,
+  type TaskProgress
+} from '@/utils/task';
 
 interface CompleteLoginRpcResult {
   ok?: boolean;
   profile?: Partial<UserProfile> | null;
   first_today?: boolean;
   consecutive_logins?: number;
+  tasks?: TaskProgress[];
 }
 
 const isRpcMissingError = (error: { code?: string; message?: string } | null | undefined): boolean =>
@@ -98,6 +106,10 @@ export default function LoginPage() {
       const result = data as CompleteLoginRpcResult | null;
       if (result?.ok && result.profile) {
         applyProfileSnapshot({ ...result.profile, user_id: user.id });
+        // 登录 RPC 已顺带返回最新任务列表，写入缓存使首次打开任务页瞬时命中
+        if (Array.isArray(result.tasks) && result.tasks.length > 0) {
+          cacheUserTasks(user.id, result.tasks);
+        }
         return;
       }
 

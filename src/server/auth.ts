@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import { cookies } from 'next/headers';
 import type { NextResponse } from 'next/server';
 import type { PoolClient } from 'pg';
-import { DbError, withAdminClient } from './db';
+import { DbError, withAdminClient, withDbContext } from './db';
 
 /**
  * 自建认证层：Node crypto HS256 JWT + scrypt 密码哈希。
@@ -357,6 +357,10 @@ export async function signupWithPassword(
         ]
       );
 
+    });
+
+    // profiles 有 RLS，需以新用户的 JWT 上下文插入（而不是无 JWT 的 admin 连接）
+    await withDbContext({ id, email: normalizedEmail, role: 'authenticated' }, async (client) => {
       await client.query(
         `INSERT INTO public.profiles (user_id, username, email)
          VALUES ($1, $2, $3)

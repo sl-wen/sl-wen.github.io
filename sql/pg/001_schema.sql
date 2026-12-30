@@ -72,10 +72,13 @@ create table if not exists auth.users (
   is_anonymous                boolean not null default false
 );
 
+-- 注册去重：邮箱大小写不敏感唯一，约束 signupWithPassword 的 23505 判定
+create unique index if not exists auth_users_email_lower_key
+  on auth.users (lower(email)) where email is not null;
+
 -- credential_id / public_key 为 bytea：CSV 中为 \x<hex> 文本，
 -- CSV 模式 COPY 保留反斜杠，bytea 输入函数直接识别十六进制格式。
--- transports 按 GoTrue 原始 JSON 数组字符串存 text（CSV 为 ["internal","hybrid"]），
--- 避免与 PostgreSQL 数组字面量 {a,b} 冲突。
+-- transports 为 jsonb（与 Supabase 原表一致，CSV 中的 JSON 数组可直接导入）。
 create table if not exists auth.webauthn_credentials (
   id                uuid primary key,
   user_id           uuid not null references auth.users(id) on delete cascade,
@@ -125,6 +128,12 @@ create table if not exists public.profiles (
   created_at         timestamptz default current_timestamp,
   updated_at         timestamptz default current_timestamp
 );
+
+-- auth.ts 与 auth-context.tsx 使用 ON CONFLICT (user_id)，需非 partial 唯一索引
+-- （PostgreSQL 的 ON CONFLICT inference 不会匹配带 WHERE 的 partial index）
+drop index if exists public.profiles_user_id_key;
+create unique index if not exists profiles_user_id_key
+  on public.profiles (user_id);
 
 create table if not exists public.task_types (
   tasktype_id  uuid primary key default uuid_generate_v4(),

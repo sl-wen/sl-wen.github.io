@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import type { NextResponse } from 'next/server';
 import type { PoolClient } from 'pg';
 import { DbError, withAdminClient, withDbContext } from './db';
+import { sendConfirmEmail, sendResetEmail } from './mailer';
 
 /**
  * 自建认证层：Node crypto HS256 JWT + scrypt 密码哈希。
@@ -376,8 +377,11 @@ export async function signupWithPassword(
     throw err;
   }
 
-  // SMTP 尚未配置：开发环境记录确认令牌以便联调，生产环境应改为发送邮件
-  console.info(`[auth] signup confirmation token for ${normalizedEmail}: ${confirmationToken}`);
+  // 发送确认邮件（SMTP 未配置时仅记录日志，认证流程照常可用）
+  const mail = await sendConfirmEmail(normalizedEmail, confirmationToken);
+  if (!mail.sent) {
+    console.info(`[auth] signup confirmation token for ${normalizedEmail}: ${confirmationToken} (mail not sent: ${mail.reason})`);
+  }
   return { user: { id, email: normalizedEmail }, confirmationToken };
 }
 
@@ -425,6 +429,9 @@ export async function requestPasswordReset(email: string): Promise<void> {
       [user.id, recoveryToken]
     );
   });
-  // SMTP 尚未配置：记录重置令牌以便联调
-  console.info(`[auth] password reset token for ${user.email}: ${recoveryToken}`);
+  // 发送重置邮件（SMTP 未配置时仅记录日志）
+  const mail = await sendResetEmail(user.email, recoveryToken);
+  if (!mail.sent) {
+    console.info(`[auth] password reset token for ${user.email}: ${recoveryToken} (mail not sent: ${mail.reason})`);
+  }
 }

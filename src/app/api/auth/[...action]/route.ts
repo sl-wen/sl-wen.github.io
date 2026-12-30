@@ -198,3 +198,39 @@ export async function POST(request: Request, context: RouteContext): Promise<Nex
     return errorResponse(err);
   }
 }
+
+/**
+ * GET /api/auth/confirm?token=... —— 邮件里的确认链接点击直达。
+ * 成功 302 到登录页（带 confirmed=1 提示参数）；失败返回错误页面。
+ */
+export async function GET(request: Request, context: RouteContext): Promise<NextResponse> {
+  const { action: segments } = await context.params;
+  const action = segments.join('/');
+  if (action !== 'confirm') {
+    return errorResponse(new DbError('PGRST202', `Unknown auth action: ${action}`, undefined, undefined, 404));
+  }
+  const token = new URL(request.url).searchParams.get('token') || '';
+  const page = (title: string, message: string, ok: boolean): NextResponse => {
+    const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>邮箱确认</title></head>
+<body style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f5f7;padding:48px;">
+<div style="max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;text-align:center;">
+<h2 style="color:${ok ? '#16a34a' : '#dc2626'};">${title}</h2>
+<p style="color:#374151;">${message}</p>
+<a href="/login" style="display:inline-block;margin-top:16px;padding:10px 24px;background:#2563eb;color:#fff;border-radius:8px;text-decoration:none;">前往登录</a>
+</div></body></html>`;
+    return new NextResponse(html, { status: ok ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  };
+
+  try {
+    if (!token.trim()) {
+      throw new DbError('22023', '缺少确认令牌', undefined, undefined, 400);
+    }
+    await confirmEmailToken(token);
+    return NextResponse.redirect(new URL('/login?confirmed=1', request.url), 302);
+  } catch (err) {
+    if (err instanceof DbError) {
+      return page('确认失败', err.message, false);
+    }
+    return page('确认失败', '链接无效或已过期，请重新注册', false);
+  }
+}

@@ -23,6 +23,8 @@ export default function ProfilePage() {
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
   const [activeTab, setActiveTab] = useState<'profile' | 'tasks' | 'history' | 'security'>('profile');
+  // 头像 URL 加载失败时回退用户名首字，避免显示破损图占位符
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   // 通行密钥状态
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
@@ -111,6 +113,8 @@ export default function ProfilePage() {
       ...prev,
       [field]: value
     }));
+    // 换新头像 URL 时重置加载失败状态，给新图重新加载的机会
+    if (field === 'avatar_url') setAvatarFailed(false);
   };
 
   const describePasskeyError = (error: unknown): string => {
@@ -289,13 +293,14 @@ export default function ProfilePage() {
             <div className="text-center mb-8">
               <div className="relative inline-block">
                 <div className="w-24 h-24 rounded-full bg-blue-600 flex items-center justify-center text-white text-2xl font-bold mx-auto mb-4">
-                  {formData.avatar_url ? (
+                  {formData.avatar_url && !avatarFailed ? (
                     <Image
                       src={formData.avatar_url}
                       alt="头像"
                       width={96}
                       height={96}
                       className="w-full h-full rounded-full object-cover"
+                      onError={() => setAvatarFailed(true)}
                     />
                   ) : (
                     formData.username?.charAt(0)?.toUpperCase() || '用'

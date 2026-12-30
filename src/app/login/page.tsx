@@ -4,8 +4,22 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/utils/supabase-config';
-import { useAuth } from '@/utils/auth-context';
+import { useAuth, type UserProfile } from '@/utils/auth-context';
 import { updateProfileLastLogin, getConsecutiveLogins, isFirstLoginOfDay, updateTaskProgress } from '@/utils/task';
+
+interface CompleteLoginRpcResult {
+  ok?: boolean;
+  profile?: Partial<UserProfile> | null;
+  first_today?: boolean;
+  consecutive_logins?: number;
+}
+
+const isRpcMissingError = (error: { code?: string; message?: string } | null | undefined): boolean =>
+  !!error && (
+    error.code === 'PGRST202' ||
+    error.code === '42883' ||
+    /Could not find the function|function.*does not exist/i.test(error.message || '')
+  );
 
 
 
@@ -19,7 +33,7 @@ export default function LoginPage() {
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
   const router = useRouter();
-  const { userProfile, refreshProfile } = useAuth();
+  const { userProfile, refreshProfile, applyProfileSnapshot } = useAuth();
 
   // 检查用户是否已经登录，如果已登录则跳转到首页
   useEffect(() => {
@@ -37,8 +51,8 @@ export default function LoginPage() {
     );
   }, []);
 
-  // 邮箱密码与通行密钥登录共用同一套资料/连续登录/每日任务链路
-  const completeLogin = useCallback(
+  // 旧链路：RPC 未部署时保留原有签到/连续登录/每日任务/资料刷新流程
+  const completeLoginLegacy = useCallback(
     async (user: User) => {
       const { data: freshProfile } = await supabase
         .from('profiles')
@@ -64,6 +78,32 @@ export default function LoginPage() {
       await refreshProfile();
     },
     [refreshProfile]
+  );
+
+  // 邮箱密码与通行密钥登录共用：一次 RPC 完成签到/连续登录/任务推进/资料更新
+  const completeLogin = useCallback(
+    async (user: User) => {
+      const { data, error } = await supabase.rpc('complete_user_login', {
+        p_user_id: user.id
+      });
+
+      if (error) {
+        if (!isRpcMissingError(error)) {
+          console.error('complete_user_login RPC failed:', error.message);
+        }
+        await completeLoginLegacy(user);
+        return;
+      }
+
+      const result = data as CompleteLoginRpcResult | null;
+      if (result?.ok && result.profile) {
+        applyProfileSnapshot({ ...result.profile, user_id: user.id });
+        return;
+      }
+
+      await completeLoginLegacy(user);
+    },
+    [applyProfileSnapshot, completeLoginLegacy]
   );
 
   const handlePasskeyLogin = async () => {

@@ -362,6 +362,88 @@ export const getUserTasks = async (userId: string): Promise<TaskProgress[] | nul
   }
 };
 
+// 任务列表 localStorage 缓存：按 user_id 隔离，仅清理 blog-user-tasks: 前缀
+const USER_TASKS_CACHE_PREFIX = 'blog-user-tasks:';
+
+const userTasksCacheKey = (userId: string): string => `${USER_TASKS_CACHE_PREFIX}${userId}`;
+
+export const cacheUserTasks = (userId: string, tasks: TaskProgress[]): void => {
+  if (typeof window === 'undefined' || !userId) return;
+  try {
+    window.localStorage.setItem(
+      userTasksCacheKey(userId),
+      JSON.stringify({ ts: Date.now(), tasks })
+    );
+  } catch (error) {
+    console.warn('缓存任务列表失败:', error);
+  }
+};
+
+export const readCachedUserTasks = (userId: string): TaskProgress[] | null => {
+  if (typeof window === 'undefined' || !userId) return null;
+  try {
+    const raw = window.localStorage.getItem(userTasksCacheKey(userId));
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const { tasks } = parsed as { tasks?: unknown };
+    if (!Array.isArray(tasks) || tasks.length === 0) return null;
+    return tasks as TaskProgress[];
+  } catch (error) {
+    console.warn('读取任务列表缓存失败:', error);
+    return null;
+  }
+};
+
+export const clearUserTasksCache = (userId?: string): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    if (userId) {
+      window.localStorage.removeItem(userTasksCacheKey(userId));
+      return;
+    }
+    const keys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith(USER_TASKS_CACHE_PREFIX)) keys.push(key);
+    }
+    keys.forEach(key => window.localStorage.removeItem(key));
+  } catch (error) {
+    console.warn('清理任务列表缓存失败:', error);
+  }
+};
+
+/**
+ * 一次往返完成补缺 + 到期重置 + 返回完整任务列表（与 user_tasks_view 字段一致）。
+ * RPC 未部署时回退 initUserTasks + getUserTasks 双请求旧路径。
+ */
+export const bootstrapUserTasks = async (userId: string): Promise<TaskProgress[] | null> => {
+  try {
+    const { data, error } = await supabase.rpc('get_user_tasks_bootstrap', {
+      p_user_id: userId
+    });
+
+    if (error) {
+      if (isRpcMissingError(error)) {
+        await initUserTasks(userId);
+        const tasks = await getUserTasks(userId);
+        if (tasks && tasks.length > 0) cacheUserTasks(userId, tasks);
+        return tasks;
+      }
+      console.error('get_user_tasks_bootstrap RPC failed:', error.message);
+      return null;
+    }
+
+    const result = data as { ok?: boolean; tasks?: TaskProgress[] } | null;
+    const tasks = result?.ok && Array.isArray(result.tasks) ? result.tasks : null;
+    if (tasks && tasks.length > 0) cacheUserTasks(userId, tasks);
+    return tasks;
+  } catch (error) {
+    console.error('bootstrapUserTasks error', error);
+    return null;
+  }
+};
+
 // 创建新的用户任务进度记录 - 为用户添加新任务的初始进度
 export const insertUserTask = async (newUserTask: {
   user_id: string;

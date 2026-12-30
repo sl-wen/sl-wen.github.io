@@ -2,7 +2,12 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card, Button, Alert } from '@/components/ui';
-import { getUserTasks, initUserTasks, TaskProgress } from '@/utils/task';
+import {
+  bootstrapUserTasks,
+  cacheUserTasks,
+  readCachedUserTasks,
+  TaskProgress
+} from '@/utils/task';
 import { claimTaskRewardRpc } from '@/utils/claimRpc';
 import { useAuth } from '@/utils/auth-context';
 
@@ -27,7 +32,7 @@ const TYPE_BADGE: Record<string, string> = {
 const DEFAULT_BADGE = 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
 
 export default function TaskProgressComponent({ className = '' }: TaskProgressProps) {
-  const { userProfile, refreshProfile } = useAuth();
+  const { userProfile, applyProfileSnapshot } = useAuth();
   const [tasks, setTasks] = useState<TaskProgress[]>([]);
   const [loading, setLoading] = useState(false);
   const [claimingId, setClaimingId] = useState<string | null>(null);
@@ -36,31 +41,34 @@ export default function TaskProgressComponent({ className = '' }: TaskProgressPr
   const [messageType, setMessageType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
 
   const loadTasks = useCallback(async () => {
-    if (!userProfile?.user_id) return;
+    const userId = userProfile?.user_id;
+    if (!userId) return;
+
+    // cache-first：命中缓存立即渲染，后台单次 RPC 刷新，避免跨洋双 RTT 阻塞首屏
+    const cached = readCachedUserTasks(userId);
+    if (cached) {
+      setTasks(cached);
+      setMessage('');
+    }
+    setLoading(!cached);
 
     try {
-      setLoading(true);
-      // 拉取前先幂等初始化：补齐缺失任务 + 按北京时间重置到期 daily/weekly（由服务端 RPC 完成）
-      try {
-        await initUserTasks(userProfile.user_id);
-      } catch (initError) {
-        console.error('初始化任务失败:', initError);
-      }
-
-      const userTasks = await getUserTasks(userProfile.user_id);
-
+      const userTasks = await bootstrapUserTasks(userId);
       if (userTasks && userTasks.length > 0) {
         setTasks(userTasks);
+        cacheUserTasks(userId, userTasks);
         setMessage('');
-      } else {
+      } else if (!cached) {
         setTasks([]);
         setMessage('暂无任务数据');
         setMessageType('info');
       }
     } catch (error) {
       console.error('加载任务失败:', error);
-      setMessage('加载任务失败');
-      setMessageType('error');
+      if (!cached) {
+        setMessage('加载任务失败');
+        setMessageType('error');
+      }
     } finally {
       setLoading(false);
     }
@@ -80,11 +88,42 @@ export default function TaskProgressComponent({ className = '' }: TaskProgressPr
       const result = await claimTaskRewardRpc(userTaskId);
 
       if (result.ok) {
-        // RPC 返回资产快照，直接刷新服务端数据保持一致
-        await refreshProfile();
-        await loadTasks();
+        const userId = userProfile.user_id;
+        // claim_task_reward 已返回资产快照，直接更新全局 profile 与 localStorage，零额外请求
+        if (
+          typeof result.coins === 'number' ||
+          typeof result.experience === 'number' ||
+          typeof result.level === 'number'
+        ) {
+          applyProfileSnapshot({
+            user_id: userId,
+            ...(typeof result.coins === 'number' ? { coins: result.coins } : {}),
+            ...(typeof result.experience === 'number' ? { experience: result.experience } : {}),
+            ...(typeof result.level === 'number' ? { level: result.level } : {})
+          });
+        }
+
+        // 乐观更新：该任务立即变为已领取/已完成，并同步缓存
+        const nextTasks = tasks.map(task =>
+          task.usertask_id === userTaskId
+            ? { ...task, is_claimed: true, claimed_at: new Date().toISOString() }
+            : task
+        );
+        setTasks(nextTasks);
+        cacheUserTasks(userId, nextTasks);
+
         setMessage(`奖励领取成功：+${result.coins_gained} 金币 · +${result.exp_gained} 经验`);
         setMessageType('success');
+
+        // 后台异步刷新最新任务列表，不阻塞 UI 反馈
+        void bootstrapUserTasks(userId)
+          .then(freshTasks => {
+            if (freshTasks && freshTasks.length > 0) {
+              setTasks(freshTasks);
+              cacheUserTasks(userId, freshTasks);
+            }
+          })
+          .catch(error => console.error('后台刷新任务列表失败:', error));
       } else {
         setMessage(result.message || '领取失败');
         setMessageType('error');

@@ -2,7 +2,12 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { supabase } from './supabase-config';
-import { initUserTasks } from './task';
+import { initUserTasks, clearUserTasksCache } from './task';
+
+// 登录链路节流：3 秒内同一 user_id 只执行一次 initializeUserTasks，
+// 避免 onAuthStateChange(SIGNED_IN) 与登录页 completeLogin 重复触发 initUserTasks + refreshProfile
+const INIT_USER_TASKS_THROTTLE_MS = 3000;
+const lastInitUserTasksAt = new Map<string, number>();
 
 export interface UserProfile {
   user_id?: string;
@@ -20,6 +25,7 @@ interface AuthContextType {
   userProfile: UserProfile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
+  applyProfileSnapshot: (patch: Partial<UserProfile> & { user_id: string }) => void;
   logout: () => Promise<void>;
 }
 
@@ -121,6 +127,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     await loadUserProfile(true);
   }, [loadUserProfile]);
 
+  // 用 RPC 返回的资产快照即时更新全局 profile 与 localStorage，不发起任何网络请求
+  const applyProfileSnapshot = useCallback((patch: Partial<UserProfile> & { user_id: string }): void => {
+    setUserProfile(prev => {
+      const merged: UserProfile = { email: '', ...(prev ?? {}), ...patch };
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('userProfile', JSON.stringify(merged));
+        } catch (error) {
+          console.error('保存用户资料快照失败:', error);
+        }
+      }
+      return merged;
+    });
+  }, []);
+
   const logout = async () => {
     try {
       await supabase.auth.signOut();
@@ -128,6 +149,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         localStorage.removeItem('userProfile');
         localStorage.removeItem('userSession');
       }
+      clearUserTasksCache();
+      lastInitUserTasksAt.clear();
       setUserProfile(null);
     } catch (error) {
       console.error('Logout error:', error);
@@ -135,6 +158,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const initializeUserTasks = useCallback(async (userId: string) => {
+    const now = Date.now();
+    const lastAt = lastInitUserTasksAt.get(userId) ?? 0;
+    if (now - lastAt < INIT_USER_TASKS_THROTTLE_MS) return;
+    lastInitUserTasksAt.set(userId, now);
     try {
       // 幂等初始化：已初始化则只做每日/每周重置检查，不阻塞登录流程
       // 登录进度上报统一在登录页完成（带"当天首次"判断），此处不再上报，避免同一次登录重复计数
@@ -221,6 +248,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           } else if (event === 'SIGNED_OUT' && isMounted) {
             localStorage.removeItem('userProfile');
             localStorage.removeItem('userSession');
+            clearUserTasksCache();
+            lastInitUserTasksAt.clear();
             setUserProfile(null);
           }
         })();
@@ -237,6 +266,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     userProfile,
     loading,
     refreshProfile,
+    applyProfileSnapshot,
     logout
   };
 

@@ -41,7 +41,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadUserProfile = useCallback(async () => {
+  // forceServer=true 时跳过 localStorage 快速路径，强制从 Supabase 拉取最新资产
+  // （领奖 / 登录签到后调用 refreshProfile 需要立即反映金币、经验、等级变化）
+  const loadUserProfile = useCallback(async (forceServer = false) => {
     try {
       // Check if we're in a browser environment
       if (typeof window === 'undefined') {
@@ -50,16 +52,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
 
       // 先检查localStorage
-      const profileData = localStorage.getItem('userProfile');
-      if (profileData) {
-        try {
-          const profile = JSON.parse(profileData);
-          setUserProfile(profile);
-          setLoading(false);
-          return;
-        } catch (parseError) {
-          console.error('Error parsing localStorage profile:', parseError);
-          localStorage.removeItem('userProfile');
+      if (!forceServer) {
+        const profileData = localStorage.getItem('userProfile');
+        if (profileData) {
+          try {
+            const profile = JSON.parse(profileData);
+            setUserProfile(profile);
+            setLoading(false);
+            return;
+          } catch (parseError) {
+            console.error('Error parsing localStorage profile:', parseError);
+            localStorage.removeItem('userProfile');
+          }
         }
       }
 
@@ -114,7 +118,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    await loadUserProfile();
+    await loadUserProfile(true);
   }, [loadUserProfile]);
 
   const logout = async () => {

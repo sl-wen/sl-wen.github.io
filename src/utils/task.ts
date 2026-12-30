@@ -1,5 +1,13 @@
 import { supabase } from './supabase-config';
 
+// PostgREST 对不存在的 RPC 返回 PGRST202（老版本可能返回 42883）
+const isRpcMissingError = (error: { code?: string; message?: string } | null | undefined): boolean =>
+  !!error && (
+    error.code === 'PGRST202' ||
+    error.code === '42883' ||
+    /Could not find the function|function .* does not exist/i.test(error.message || '')
+  );
+
 // 任务基础信息接口 - 定义任务的基本属性
 export interface Task {
   task_id: string; // 任务唯一标识符
@@ -34,8 +42,8 @@ export interface TaskProgress {
   coins_reward: number; // 金币奖励（来自关联表）
   exp_reward: number; // 经验奖励（来自关联表）
   reset_frequency: string; // 重置频率（来自关联表）
-  name: string; // 任务类型名称
-  description: string; // 任务类型描述
+  task_type_name: string; // 任务类型名称（视图 user_tasks_view 列）
+  task_type_description: string; // 任务类型描述（视图 user_tasks_view 列）
 }
 
 // 任务奖励历史接口 - 记录用户已领取的奖励历史
@@ -106,7 +114,11 @@ export const getConsecutiveLoginRewards = async (consecutiveLogins: number): Pro
   }
 };
 
-// 更新用户等级 - 当用户升级时更新数据库中的等级信息
+/**
+ * @deprecated 已废弃，全仓无调用方：原实现写 `level: level + 1` 存在 +1 错误，
+ * 且依赖的 update_user_rewards DB 函数已失效（无身份校验并被回收执行权限）。
+ * 等级计算与奖励发放统一由服务端 RPC（claim_task_reward / calculate_level）负责，请勿启用。
+ */
 export const updateProfileLevel = async (level: number, userId: string): Promise<void> => {
   try {
     const { error } = await supabase
@@ -226,70 +238,105 @@ export const getConsecutiveLogins = (lastLogin: string | null, consecutiveLogins
 
 
 
-// 初始化用户任务系统 - 为新用户创建任务或重置现有任务（幂等，可重复调用）
+// 初始化用户任务系统 - 优先走服务端幂等 RPC（补缺失任务 + 按北京时间重置到期 daily/weekly）
 export const initUserTasks = async (userId: string): Promise<void> => {
   try {
-    const userTasksData = await getUserTasks(userId);
+    const { error: rpcError } = await supabase.rpc('init_user_tasks', { p_user_id: userId });
+    if (!rpcError) return; // 正常路径：补齐与重置全部由服务端完成，客户端不再逐条重置
 
-    if (!userTasksData || userTasksData.length === 0) {
-      // 首次初始化 - 为新用户创建所有可用任务的进度记录
-      const tasksData = await getAllTasks();
-
-      if (tasksData && tasksData.length > 0) {
-        const userTaskPromises = tasksData.map(taskData => {
-          // 为每个任务创建用户进度记录
-          const newUserTask = {
-            user_id: userId,
-            task_id: taskData.task_id,
-            current_count: 0, // 初始完成次数为0
-            is_claimed: false, // 初始未领取奖励
-            claimed_at: null, // 初始无领取时间
-          };
-          return insertUserTask(newUserTask).catch(error => {
-            console.warn('用户任务进度初期追加失败', error);
-          });
-        });
-
-        // 并行创建所有任务进度记录
-        await Promise.all(userTaskPromises);
-      }
-    } else {
-      // 检查并重置需要重置的任务（针对现有用户）
-      // 带时间窗保护：updated_at 距今 < 5 分钟的任务跳过重置检查——
-      // 刚累加过进度的任务（如登录任务）不能因为 isFirstLoginOfDay(updated_at)
-      // 被误判为"昨天之前的进度"而清零（每日任务在同一天内先累加再重置=白干）
-      const now = Date.now();
-      const resetPromises = userTasksData.map(async (userTaskData) => {
-        try {
-          let shouldReset = false;
-
-          const updatedMs = new Date(userTaskData.updated_at).getTime();
-          const recentlyUpdated = now - updatedMs < 5 * 60 * 1000; // 5 分钟内更新过
-
-          if (!recentlyUpdated) {
-            if (userTaskData.reset_frequency === 'daily' && isFirstLoginOfDay(userTaskData.updated_at)) {
-              shouldReset = true;
-            }
-            if (userTaskData.reset_frequency === 'weekly' && isFirstLoginOfWeek(userTaskData.updated_at)) {
-              shouldReset = true;
-            }
-          }
-
-          if (shouldReset) {
-            await resetUserTask(userTaskData.usertask_id);
-          }
-        } catch (error) {
-          console.warn('任务重置失败:', userTaskData.task_name, error);
-        }
-      });
-
-      // 并行重置所有需要重置的任务
-      await Promise.all(resetPromises);
+    if (!isRpcMissingError(rpcError)) {
+      // RPC 已部署但执行出错：不回退旧路径（避免绕过服务端幂等/重置语义与并发保护）
+      console.error('init_user_tasks RPC failed:', rpcError.message);
+      return;
     }
+
+    // RPC 未部署 → 旧前端路径（仅作兼容兜底）
+    await initUserTasksLegacy(userId);
   } catch (error) {
     console.error('初始化任务进度失败', error);
     throw error;
   }
+};
+
+// 旧版前端初始化兜底：只补缺失任务，避免重复行；重置保留 5 分钟保护窗口
+const initUserTasksLegacy = async (userId: string): Promise<void> => {
+  const userTasksData = await getUserTasks(userId);
+  const existingTaskIds = new Set((userTasksData ?? []).map(t => t.task_id));
+  const tasksData = await getAllTasks();
+
+  if (tasksData && tasksData.length > 0) {
+    // 只插入缺失的 (user_id, task_id)，避免历史重复行继续累积
+    const missingRows = tasksData
+      .filter(taskData => !existingTaskIds.has(taskData.task_id))
+      .map(taskData => ({
+        user_id: userId,
+        task_id: taskData.task_id,
+        current_count: 0, // 初始完成次数为0
+        is_claimed: false, // 初始未领取奖励
+        claimed_at: null, // 初始无领取时间
+      }));
+
+    if (missingRows.length > 0) {
+      const { error: upsertError } = await supabase
+        .from('user_tasks')
+        .upsert(missingRows, { onConflict: 'user_id,task_id', ignoreDuplicates: true });
+
+      if (upsertError) {
+        // 老库无 UNIQUE(user_id, task_id) 时 upsert 会失败 → 单条 insert 容错
+        console.warn('批量 upsert 用户任务失败，回退单条插入', upsertError);
+        await Promise.all(missingRows.map(row =>
+          insertUserTask(row).catch(error => console.warn('用户任务进度追加失败', error))
+        ));
+      }
+    }
+  }
+
+  if (!userTasksData || userTasksData.length === 0) return;
+
+  // 带时间窗保护：updated_at 距今 < 5 分钟的任务跳过重置检查——
+  // 刚累加过进度的任务（如登录任务）不能因为 isFirstLoginOfDay(updated_at)
+  // 被误判为"昨天之前的进度"而清零（每日任务在同一天内先累加再重置=白干）
+  const now = Date.now();
+  const checkedTaskIds = new Set<string>();
+  const resetPromises = userTasksData.map(async (userTaskData) => {
+    if (checkedTaskIds.has(userTaskData.task_id)) return; // 历史重复行只处理一次
+    checkedTaskIds.add(userTaskData.task_id);
+
+    try {
+      const updatedMs = new Date(userTaskData.updated_at).getTime();
+      const recentlyUpdated = now - updatedMs < 5 * 60 * 1000; // 5 分钟内更新过
+      let shouldReset = false;
+
+      if (!recentlyUpdated) {
+        if (userTaskData.reset_frequency === 'daily' && isFirstLoginOfDay(userTaskData.updated_at)) {
+          shouldReset = true;
+        }
+        if (userTaskData.reset_frequency === 'weekly' && isFirstLoginOfWeek(userTaskData.updated_at)) {
+          shouldReset = true;
+        }
+      }
+
+      if (shouldReset) {
+        // 按 (user_id, task_id) 重置，历史重复行一并清零，不产生新行
+        const { error } = await supabase
+          .from('user_tasks')
+          .update({
+            current_count: 0,
+            is_claimed: false,
+            claimed_at: null,
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', userId)
+          .eq('task_id', userTaskData.task_id);
+
+        if (error) throw error;
+      }
+    } catch (error) {
+      console.warn('任务重置失败:', userTaskData.task_name, error);
+    }
+  });
+
+  await Promise.all(resetPromises);
 };
 
 // 计算是否达到升级条件 - 判断当前经验加上奖励经验是否超过升级所需经验
@@ -304,7 +351,7 @@ export const getUserTasks = async (userId: string): Promise<TaskProgress[] | nul
       .from('user_tasks_view') // 使用视图获取完整的任务信息
       .select('*')
       .eq('user_id', userId)
-      .order('name', { ascending: true }) // 按任务类型名称排序
+      .order('task_type_name', { ascending: true }) // 按任务类型名称排序
       .order('action_type', { ascending: false }); // 按动作类型排序
 
     if (error) throw error;
@@ -337,7 +384,9 @@ export const insertUserTask = async (newUserTask: {
   }
 };
 
-// 重置用户任务进度 - 将任务进度清零并重置领取状态
+/**
+ * @deprecated 旧版按行重置，已由 init_user_tasks RPC / initUserTasksLegacy 的按 (user_id, task_id) 重置取代，保留导出仅作兼容。
+ */
 export const resetUserTask = async (userTaskId: string): Promise<void> => {
   try {
     const { error } = await supabase
@@ -446,7 +495,10 @@ export const getTaskRewardHistory = async (userId: string): Promise<TaskRewardHi
   }
 };
 
-// 领取任务奖励 - 处理用户领取已完成任务的奖励，更新用户资产
+/**
+ * @deprecated 旧版前端三连写：受 guard_user_tasks_claim 触发器拦截，无法安全防双领。
+ * 领奖统一走 claim_task_reward RPC（见 claimRpc.ts），保留导出仅作兼容。
+ */
 export const claimTaskReward = async (userTaskId: string, userId: string): Promise<void> => {
   try {
     // 获取用户任务详细信息，验证任务状态
@@ -543,8 +595,7 @@ export const updateTaskProgress = async (userId: string, actionType: string, cou
 
     if (!rpcError) return;
 
-    const rpcMissing =
-      rpcError.code === 'PGRST202' || /Could not find the function/i.test(rpcError.message || '');
+    const rpcMissing = isRpcMissingError(rpcError);
     if (!rpcMissing) {
       console.error('advance_task_progress RPC failed:', rpcError.message);
       // RPC 部署了但执行出错：不再回退（避免无锁并发覆盖），静默失败保进度

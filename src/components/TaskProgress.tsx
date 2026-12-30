@@ -40,26 +40,22 @@ export default function TaskProgressComponent({ className = '' }: TaskProgressPr
 
     try {
       setLoading(true);
+      // 拉取前先幂等初始化：补齐缺失任务 + 按北京时间重置到期 daily/weekly（由服务端 RPC 完成）
+      try {
+        await initUserTasks(userProfile.user_id);
+      } catch (initError) {
+        console.error('初始化任务失败:', initError);
+      }
+
       const userTasks = await getUserTasks(userProfile.user_id);
 
       if (userTasks && userTasks.length > 0) {
         setTasks(userTasks);
+        setMessage('');
       } else {
-        // 无任务记录时初始化一次，再重试拉取
-        try {
-          await initUserTasks(userProfile.user_id);
-          const retryTasks = await getUserTasks(userProfile.user_id);
-          if (retryTasks && retryTasks.length > 0) {
-            setTasks(retryTasks);
-          } else {
-            setMessage('暂无任务数据');
-            setMessageType('info');
-          }
-        } catch (initError) {
-          console.error('初始化任务失败:', initError);
-          setMessage('任务初始化失败');
-          setMessageType('error');
-        }
+        setTasks([]);
+        setMessage('暂无任务数据');
+        setMessageType('info');
       }
     } catch (error) {
       console.error('加载任务失败:', error);
@@ -116,7 +112,7 @@ export default function TaskProgressComponent({ className = '' }: TaskProgressPr
       if (byStatus !== 0) return byStatus;
 
       const typeOrder: Record<string, number> = { daily: 1, weekly: 2, achievement: 3, behavior: 4 };
-      return (typeOrder[a.name] || 9) - (typeOrder[b.name] || 9);
+      return (typeOrder[a.task_type_name] || 9) - (typeOrder[b.task_type_name] || 9);
     });
 
   const claimedCount = tasks.filter(t => t.is_claimed).length;
@@ -179,8 +175,8 @@ export default function TaskProgressComponent({ className = '' }: TaskProgressPr
                     {/* 标题行：类型 + 名称 + 奖励 */}
                     <div className="mb-1.5 flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2">
-                        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${TYPE_BADGE[task.name] || DEFAULT_BADGE}`}>
-                          {TYPE_LABEL[task.name] || task.name}
+                        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${TYPE_BADGE[task.task_type_name] || DEFAULT_BADGE}`}>
+                          {TYPE_LABEL[task.task_type_name] || task.task_type_name}
                         </span>
                         <h3 className="truncate text-sm font-semibold text-gray-900 dark:text-white">
                           {task.task_name}

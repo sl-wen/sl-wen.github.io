@@ -1,5 +1,5 @@
 // 领奖：走服务端 RPC claim_task_reward（原子事务 + 行锁防双领）
-// 迁移未执行时 RPC 不存在 → 自动回退到旧的三步直写路径并提示
+// 迁移未执行时 RPC 不存在 → 明确报错提示，不再回退前端直写（受 guard 触发器拦截且无法防双领）
 import { supabase } from './supabase-config';
 
 export interface ClaimRewardResult {
@@ -10,7 +10,6 @@ export interface ClaimRewardResult {
   experience?: number;
   level?: number;
   message?: string;
-  fallback?: boolean;
 }
 
 export const claimTaskRewardRpc = async (userTaskId: string): Promise<ClaimRewardResult> => {
@@ -20,9 +19,16 @@ export const claimTaskRewardRpc = async (userTaskId: string): Promise<ClaimRewar
     });
 
     if (error) {
-      // RPC 不存在（迁移未跑）→ 回退旧路径
-      if (error.code === '42883' || /function.*does not exist/i.test(error.message)) {
-        return claimTaskRewardLegacy(userTaskId, true);
+      // RPC 不存在（迁移未跑）：PostgREST 返回 PGRST202，老版本可能返回 42883
+      if (
+        error.code === 'PGRST202' ||
+        error.code === '42883' ||
+        /Could not find the function|function.*does not exist/i.test(error.message || '')
+      ) {
+        return {
+          ok: false,
+          message: '领奖服务未部署，请联系管理员先执行数据库迁移'
+        };
       }
       // 业务错误：已领取/未完成 → 原样透出
       return { ok: false, message: rpcErrorToZh(error.message) };
@@ -43,24 +49,6 @@ const rpcErrorToZh = (msg: string): string => {
   if (/TASK_NOT_FOUND/i.test(msg)) return '任务不存在';
   if (/AUTH_REQUIRED/i.test(msg)) return '登录状态已失效，请重新登录';
   if (/TASK_CONFIG_MISSING/i.test(msg)) return '任务配置缺失';
+  if (/TASK_PERIOD_EXPIRED/i.test(msg)) return '任务周期已过期，请刷新页面后重试';
   return msg;
-};
-
-// 旧版前端三连写（迁移未执行时的兜底；多开标签页仍可能双领，迁移上线后可删）
-const claimTaskRewardLegacy = async (userTaskId: string, _flag: boolean): Promise<ClaimRewardResult> => {
-  const { claimTaskReward } = await import('./task');
-  try {
-    const {
-      data: { user }
-    } = await supabase.auth.getUser();
-    if (!user) return { ok: false, message: '登录状态已失效，请重新登录' };
-
-    await claimTaskReward(userTaskId, user.id);
-    return { ok: true, fallback: true };
-  } catch (e) {
-    return {
-      ok: false,
-      message: e instanceof Error ? e.message : '领取失败，请稍后再试'
-    };
-  }
 };

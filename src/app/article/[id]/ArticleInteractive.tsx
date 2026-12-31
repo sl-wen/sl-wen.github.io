@@ -316,7 +316,7 @@ export default function ArticleInteractive({ article: initialArticle, contentHtm
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <ReadingProgress />
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-[960px] mx-auto px-5 py-8">
         {/* 面包屑返回 - 轻量导航 */}
         <div className="mb-5">
           <Link
@@ -402,7 +402,7 @@ export default function ArticleInteractive({ article: initialArticle, contentHtm
         </div>
 
         {/* 文章内容 - 纯排版容器，读感优先（HTML 由服务端预渲染，客户端仅做防御性 sanitize） */}
-        <article className="bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-2xl p-6 md:p-8 mb-6">
+        <article className="bg-[var(--paper-card)] border border-[var(--line)] rounded-2xl p-6 md:p-8 mb-6">
           <div
             className="markdownBody prose prose-lg max-w-none dark:prose-invert"
             dangerouslySetInnerHTML={{

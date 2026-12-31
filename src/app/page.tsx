@@ -39,7 +39,7 @@ export default async function HomePage() {
     <div className="min-h-screen">
       {/* 英雄区块 - 2027-01-01 纸感版：去光晕/网格，阅读页而非落地页 */}
       <section className="relative border-b border-[var(--line)] bg-[var(--paper)] overflow-hidden">
-        <div className="mx-auto max-w-[720px] px-5 pt-12 pb-10 md:pt-16 md:pb-12">
+        <div className="mx-auto max-w-[960px] px-5 pt-12 pb-10 md:pt-16 md:pb-12">
           <div className="space-y-4">
             {/* 问候语 - 纯文本小字 */}
             <p className="animate-rise-in text-sm tracking-wide text-[var(--ink-3)]" style={{ animationDelay: '0ms' }} suppressHydrationWarning>
@@ -101,7 +101,7 @@ export default async function HomePage() {
 
       {/* 最新文章区域 - 首页 10 篇由服务端渲染，分页「加载更多」仍走客户端 API */}
       <section id="articles" className="py-10 bg-[var(--paper-sunk)]">
-        <div className="mx-auto max-w-[720px] px-5">
+        <div className="mx-auto max-w-[960px] px-5">
           {/* 区域标题 - 左对齐 + 细分割线 */}
           <div className="flex items-center gap-4 mb-5">
             <h2 className="text-lg md:text-xl font-semibold tracking-tight text-[var(--ink)] whitespace-nowrap">最新文章</h2>

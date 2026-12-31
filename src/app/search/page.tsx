@@ -117,7 +117,7 @@ export default function SearchPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-8">
-      <div className="container mx-auto px-4 max-w-3xl">
+      <div className="max-w-[960px] mx-auto px-5">
         {/* 页面标题 */}
         <div className="mb-6">
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">

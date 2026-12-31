@@ -9,6 +9,66 @@
 /* Tailwind v4 默认 dark: 跟随媒体查询；改为 .dark 类驱动，使主题切换可覆盖系统偏好 */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ===== 全局色阶映射（2027-01-01）=====
+   把全站 600+ 处 gray-*（冷灰）/ blue-*（SaaS 蓝）工具类在编译期重定向到纸感 token：
+   gray → 暖墨灰阶（带一点青，与 --ink 同族）；blue → 青绿阶（与 --accent 同族）。
+   这样 30 个页面无需逐文件改类名即可统一；dark: 变体仍走 .dark 类，由下方 aurora 段覆盖。 */
+@theme {
+  --color-gray-50:  #f6f5f2;
+  --color-gray-100: #ecebe7;
+  --color-gray-200: #dfe4e1;
+  --color-gray-300: #cfd5d2;
+  --color-gray-400: #a3adb0;
+  --color-gray-500: #7d888d;
+  --color-gray-600: #657176;
+  --color-gray-700: #4f5a5f;
+  --color-gray-800: #3a444a;
+  --color-gray-900: #202a30;
+  --color-gray-950: #171d21;
+
+  --color-blue-50:  #f0f7f7;
+  --color-blue-100: #d9ecec;
+  --color-blue-200: #b4d9db;
+  --color-blue-300: #7fbfc3;
+  --color-blue-400: #4a9ea5;
+  --color-blue-500: #2a818b;
+  --color-blue-600: #176b75;
+  --color-blue-700: #145a62;
+  --color-blue-800: #124a50;
+  --color-blue-900: #0f3d42;
+  --color-blue-950: #0a2a2e;
+
+  --color-slate-700: #4f5a5f;
+  --color-slate-900: #202a30;
+}
+
+/* aurora 深色下反转色阶：dark:bg-gray-900 应为深底、dark:text-gray-300 应为浅字。
+   覆盖 @theme 同名变量即可，无需改任何 dark: 类。 */
+html[data-theme="aurora"] {
+  --color-gray-50:  #1a1d1f;
+  --color-gray-100: #1f2326;
+  --color-gray-200: #2a3034;
+  --color-gray-300: #3a4246;
+  --color-gray-400: #5c676c;
+  --color-gray-500: #7a868b;
+  --color-gray-600: #99a4a8;
+  --color-gray-700: #b5bfc2;
+  --color-gray-800: #cdd4d5;
+  --color-gray-900: #e4e7e5;
+  --color-gray-950: #f1f3f1;
+
+  --color-blue-300: #1f5f67;
+  --color-blue-400: #1d6c75;
+  --color-blue-500: #2a818b;
+  --color-blue-600: #4fb3bf;
+  --color-blue-700: #6cc5cf;
+  --color-blue-800: #8dd4db;
+  --color-blue-900: #b0e1e5;
+
+  --color-slate-700: #b5bfc2;
+  --color-slate-900: #e4e7e5;
+}
+
 /* ===== 设计 Token（2027-01-01 重订，参照 aihot.news 实测 computed style）=====
    editorial：纸感暖白 + 墨青文字 + 青绿强调（去 SaaS 蓝）
    aurora：   暖灰深色 + 浅青强调

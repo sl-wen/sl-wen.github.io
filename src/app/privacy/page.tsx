@@ -4,7 +4,7 @@ import { Card } from '@/components/ui';
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[960px] mx-auto px-5">
         <Card size="lg" className="shadow-lg">
           <div className="space-y-8">
             <div className="text-center">

@@ -1,10 +1,116 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/utils/auth-context';
 import { supabase } from '@/utils/supabase-config';
-import { Button, Card, Alert } from '@/components/ui';
+import { Button, Card, Alert, Input } from '@/components/ui';
+
+/** 与后端 reset_password_confirm 一致：至少 8 位，含大小写字母或数字其中 2 种。 */
+function validatePasswordStrength(password: string): string {
+  if (password.length < 8) return '密码至少需要 8 位';
+  const kinds = [/[a-z]/, /[A-Z]/, /[0-9]/].filter((re) => re.test(password)).length;
+  if (kinds < 2) return '密码需包含大小写字母或数字其中 2 种';
+  return '';
+}
+
+/** 邮件链接落地（?reset_token=...）——免登录的密码重置流程。 */
+function ResetPasswordPanel({ token }: { token: string }) {
+  const router = useRouter();
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
+  const [done, setDone] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMessage('');
+    const strengthError = validatePasswordStrength(newPassword);
+    if (strengthError) {
+      setMessage(strengthError);
+      setMessageType('error');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setMessage('两次输入的密码不一致');
+      setMessageType('error');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/reset_password_confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword })
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string; error_message?: string };
+      if (!res.ok) {
+        throw new Error(data.message || data.error_message || '重置失败，请重试');
+      }
+      setDone(true);
+      setMessage('密码已重置成功，请使用新密码登录');
+      setMessageType('success');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '重置失败，请重试');
+      setMessageType('error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center py-8 px-4">
+      <div className="w-full max-w-sm">
+        <Card size="lg" variant="elevated" className="shadow-lg">
+          <div className="text-center mb-8">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">设置新密码</h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {done ? '重置完成' : '请为您的账户设置新密码'}
+            </p>
+          </div>
+
+          {message && (
+            <Alert variant={messageType} className="mb-6">
+              {message}
+            </Alert>
+          )}
+
+          {done ? (
+            <Button variant="primary" size="lg" className="w-full" onClick={() => router.push('/login')}>
+              前往登录
+            </Button>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <Input
+                label="新密码"
+                type="password"
+                placeholder="至少 8 位，含大小写字母或数字其中 2 种"
+                value={newPassword}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPassword(e.target.value)}
+                required
+                autoComplete="new-password"
+              />
+              <Input
+                label="确认新密码"
+                type="password"
+                placeholder="再次输入新密码"
+                value={confirmPassword}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
+                required
+                autoComplete="new-password"
+              />
+              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>
+                {loading ? '提交中...' : '设置新密码'}
+              </Button>
+            </form>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const { userProfile, logout } = useAuth();
@@ -13,12 +119,24 @@ export default function SettingsPage() {
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
 
+  // 邮件重置链接落地时用户必然未登录，视为免登录流程，跳过未登录跳转。
+  // 用 window.location.search 读取（客户端一次渲染即稳定，避免 useSearchParams 的 Suspense 边界要求）。
+  const resetToken = useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('reset_token') || '';
+  }, []);
+  const isResetFlow = resetToken.length > 0;
+
   // 检查登录状态
   useEffect(() => {
-    if (!userProfile) {
+    if (!isResetFlow && !userProfile) {
       router.push('/login');
     }
-  }, [userProfile, router]);
+  }, [isResetFlow, userProfile, router]);
+
+  if (isResetFlow) {
+    return <ResetPasswordPanel token={resetToken} />;
+  }
 
   const handleLogout = async () => {
     try {

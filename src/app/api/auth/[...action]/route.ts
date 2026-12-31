@@ -7,6 +7,7 @@ import {
   loginWithPassword,
   requestPasswordReset,
   requireUser,
+  resetPasswordWithToken,
   setSessionCookie,
   signupWithPassword
 } from '@/server/auth';
@@ -139,6 +140,20 @@ export async function POST(request: Request, context: RouteContext): Promise<Nex
       case 'reset_password': {
         const email = requireString(body, 'email');
         await requestPasswordReset(email);
+        return NextResponse.json({ ok: true });
+      }
+
+      case 'reset_password_confirm': {
+        const token = requireString(body, 'token');
+        const newPassword = requireString(body, 'newPassword');
+        if (newPassword.length < 8) {
+          throw new DbError('22023', '密码至少需要 8 位', undefined, undefined, 400);
+        }
+        const kinds = [/[a-z]/, /[A-Z]/, /[0-9]/].filter((re) => re.test(newPassword)).length;
+        if (kinds < 2) {
+          throw new DbError('22023', '密码需包含大小写字母或数字其中 2 种', undefined, undefined, 400);
+        }
+        await resetPasswordWithToken(token, newPassword);
         return NextResponse.json({ ok: true });
       }
 

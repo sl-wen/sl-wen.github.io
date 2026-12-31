@@ -413,6 +413,43 @@ export async function confirmEmailToken(token: string): Promise<LoginResult> {
   });
 }
 
+/**
+ * 用 recovery_token 设置新密码（邮件链接最后一公里）。
+ * 校验 24h 有效期（与 confirmEmailToken 一致），成功后清空令牌并更新 scrypt 哈希。
+ *
+ * 会话说明：会话为无状态 HS256 JWT，无法服务端吊销；重置密码后旧会话在
+ * 自然过期（最长 7 天）前仍然有效。如需立即失效，可轮换 BLOG_JWT_SECRET
+ * 或后续引入服务端会话版本号。
+ */
+export async function resetPasswordWithToken(token: string, newPassword: string): Promise<{ email: string }> {
+  await ensureAuthInfrastructure();
+  const passwordHash = hashPassword(newPassword);
+  return withAdminClient(async (client) => {
+    const found = await client.query<AuthUserRow>(
+      `SELECT * FROM auth.users
+        WHERE recovery_token = $1
+          AND recovery_token <> ''
+          AND recovery_sent_at > now() - interval '24 hours'
+        LIMIT 1`,
+      [token]
+    );
+    const user = found.rows[0];
+    if (!user) {
+      throw new DbError('22023', '重置链接无效或已过期', undefined, '链接 24 小时内有效，请重新申请密码重置', 400);
+    }
+    await client.query(
+      `UPDATE auth.users
+          SET encrypted_password = $2,
+              recovery_token = '',
+              recovery_sent_at = null,
+              updated_at = now()
+        WHERE id = $1`,
+      [user.id, passwordHash]
+    );
+    return { email: user.email };
+  });
+}
+
 export async function requestPasswordReset(email: string): Promise<void> {
   await ensureAuthInfrastructure();
   const user = await getAuthUserByEmail(email);

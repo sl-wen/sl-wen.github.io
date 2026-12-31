@@ -241,7 +241,11 @@ export async function GET(request: Request, context: RouteContext): Promise<Next
       throw new DbError('22023', '缺少确认令牌', undefined, undefined, 400);
     }
     await confirmEmailToken(token);
-    return NextResponse.redirect(new URL('/login?confirmed=1', request.url), 302);
+    // 不能用 request.url —— nginx 反代下它是 http://localhost:3000/...，302 会把用户带到内网地址。
+    // 从用户请求的 Host 头重建外部 URL。
+    const host = request.headers.get('host') || 'slwen.cn';
+    const proto = request.headers.get('x-forwarded-proto') || 'https';
+    return NextResponse.redirect(`${proto}://${host}/login?confirmed=1`, 302);
   } catch (err) {
     if (err instanceof DbError) {
       return page('确认失败', err.message, false);

@@ -117,12 +117,16 @@ const Header: React.FC = () => {
     mounted && userProfile ? [...baseNavItems, ...userNavItems] : baseNavItems;
 
   // 主题切换：editorial 克制浅色 / aurora 极光深色，仅图标与文字变化，无布局偏移
+  // suppressHydrationWarning：SSR 渲染的是默认 editorial，客户端挂载后 ThemeProvider
+  // 读取 localStorage/系统偏好切到 aurora，按钮图标与「极光/浅色」文字随之变化，
+  // 这是预期差异（非 bug），不能让 React #418 中断水合
   const themeButton = (
     <button
       type="button"
       onClick={toggleTheme}
       aria-label={theme === 'aurora' ? '切换为克制浅色' : '切换为极光深色'}
       title={theme === 'aurora' ? '切换为克制浅色' : '切换为极光深色'}
+      suppressHydrationWarning
       className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2.5 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 hover:border-blue-400 dark:hover:border-blue-500 active:scale-95 transition-all duration-200"
     >
       {theme === 'aurora' ? (
@@ -134,7 +138,7 @@ const Header: React.FC = () => {
           <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
         </svg>
       )}
-      <span className="hidden sm:inline">{theme === 'aurora' ? '浅色' : '极光'}</span>
+      <span className="hidden sm:inline" suppressHydrationWarning>{theme === 'aurora' ? '浅色' : '极光'}</span>
     </button>
   );
 

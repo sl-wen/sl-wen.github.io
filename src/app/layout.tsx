@@ -1,6 +1,5 @@
 import ConditionalFooter from '@/components/ConditionalFooter';
 import ResourcePreloader from '@/components/ResourcePreloader';
-import RouteVisibility from '@/components/RouteVisibility';
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
 import { AuthProvider } from '@/utils/auth-context';
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -141,20 +140,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
         <AuthProvider>
           <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
-            {/* 页面头部导航 - 在 /topdown 隐藏 */}
-            <RouteVisibility hideOn={["/topdown"]}>
-              <Header />
-            </RouteVisibility>
+            {/* 页面头部导航 */}
+            <Header />
 
             {/* 主要内容区域 - 页面内容将在这里渲染 */}
             <main className="flex-1 w-full max-w-none mx-auto h-full my-auto mobile-content">
               {children}
             </main>
 
-            {/* 页面底部 - 在 /topdown 隐藏（并且全屏模式下也会隐藏）*/}
-            <RouteVisibility hideOn={["/topdown"]}>
-              <ConditionalFooter />
-            </RouteVisibility>
+            {/* 页面底部 */}
+            <ConditionalFooter />
 
             {/* 状态消息组件 - 显示全局状态和通知 */}
             <StatusMessages />

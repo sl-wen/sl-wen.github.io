@@ -32,7 +32,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/about`, lastModified, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${base}/category`, lastModified, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${base}/search`, lastModified, changeFrequency: 'yearly', priority: 0.5 },
-    { url: `${base}/topdown`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
   ];
 
   return staticPages;

@@ -1,6 +1,6 @@
 'use client';
 
-use React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/utils/auth-context';
 import { supabase } from '@/utils/supabase-config';

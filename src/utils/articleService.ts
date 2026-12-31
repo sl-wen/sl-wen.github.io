@@ -7,6 +7,8 @@ export interface Article {
   post_id: string;
   title: string;
   content: string;
+  /** 列表查询不含正文本体时，服务端填充的 DB 字数（阅读时长计算用） */
+  content_length?: number;
   author: string;
   user_id: string;
   tags: string[];
@@ -45,8 +47,8 @@ export const getArticles = async (page: number = 1, limit: number = 10): Promise
   
   return withCache(cacheKey, async () => {
     return withQueryPerformance(`getArticles-page-${page}`, async () => {
-      // 只查询必要的字段 - 列表页面不需要完整 content
-      const columns = 'post_id,title,author,user_id,tags,views,likes_count,dislikes_count,comments_count,created_at,updated_at';
+      // 只查询必要的字段 - 列表页面不需要完整 content，但需要 length(content) 计算阅读时长
+      const columns = 'post_id,title,author,user_id,tags,views,likes_count,dislikes_count,comments_count,created_at,updated_at,content_length:length(content)';
       
       const articles = await new QueryBuilder('posts')
         .select(columns)

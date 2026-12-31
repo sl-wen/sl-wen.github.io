@@ -17,6 +17,8 @@ export interface PublicArticle {
   post_id: string;
   title: string;
   content: string;
+  /** 列表查询不返回正文本体时，用 DB 字数填充（阅读时长/摘要计算用）；详情查询与 content 一致 */
+  content_length: number;
   author: string;
   user_id: string;
   tags: string[];
@@ -39,10 +41,12 @@ function toIso(value: unknown): string {
 }
 
 function mapRow(row: Record<string, unknown>, withContent: boolean): PublicArticle {
+  const content = withContent ? String(row.content ?? '') : '';
   return {
     post_id: String(row.post_id),
     title: String(row.title ?? ''),
-    content: withContent ? String(row.content ?? '') : '',
+    content,
+    content_length: withContent ? content.length : Number(row.content_length ?? 0),
     author: String(row.author ?? ''),
     user_id: String(row.user_id ?? ''),
     tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
@@ -70,7 +74,7 @@ async function safeQuery<T>(label: string, fallback: T, fn: (client: PoolClient)
   }
 }
 
-/** 首页文章列表（按创建时间倒序分页，不含正文）。 */
+/** 首页文章列表（按创建时间倒序分页）。含 content 字数供阅读时长计算，不含正文本体（省带宽）。 */
 export async function getHomeArticles(page = 1, limit = 10): Promise<PublicArticle[]> {
   return safeQuery(
     'getHomeArticles',
@@ -78,7 +82,8 @@ export async function getHomeArticles(page = 1, limit = 10): Promise<PublicArtic
     async (client) => {
       const result = await client.query(
         `SELECT post_id, title, author, user_id, tags, views, likes_count,
-                dislikes_count, comments_count, created_at, updated_at
+                dislikes_count, comments_count, created_at, updated_at,
+                length(content) AS content_length
          FROM posts
          ORDER BY created_at DESC
          LIMIT $1 OFFSET $2`,

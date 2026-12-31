@@ -10,9 +10,10 @@ interface ArticleCardProps {
 
 const ArticleCard: React.FC<ArticleCardProps> = ({ article, index = 0 }) => {
   // 计算阅读时间（基于字数，假设每分钟200字）
+  // 列表场景 content 为空串，用服务端返回的 content_length（DB 真实字数）
   const getReadingTime = () => {
     const wordsPerMinute = 200;
-    const words = article.content?.length || 0;
+    const words = article.content?.length || article.content_length || 0;
     if (words === 0) {
       return Math.max(1, Math.ceil((article.title?.length || 0) / wordsPerMinute));
     }

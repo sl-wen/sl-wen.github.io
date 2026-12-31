@@ -235,9 +235,10 @@ export default function ArticleInteractive({ article: initialArticle, contentHtm
     (async () => {
       if (sessionStorage.getItem(viewKey)) return;
       try {
-        await recordPostsView(article.post_id, article.views);
+        const newViews = await recordPostsView(article.post_id, article.views);
         sessionStorage.setItem(viewKey, '1');
-        setArticle(prev => ({ ...prev, views: (prev.views || 0) + 1 }));
+        // 用服务端返回的权威值（并发安全），无返回值时退回本地 +1
+        setArticle(prev => ({ ...prev, views: typeof newViews === 'number' ? newViews : (prev.views || 0) + 1 }));
       } catch (viewError) {
         console.error('记录文章浏览失败:', viewError);
       }

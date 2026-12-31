@@ -108,7 +108,7 @@ export default async function HomePage() {
       {/* 最新文章区域 - 首页 10 篇由服务端渲染，分页「加载更多」仍走客户端 API */}
       <section id="articles" className="py-10 bg-gray-50 dark:bg-gray-900/60">
         <div className="container mx-auto px-4">
-          <div className="max-w-3xl md:max-w-4xl lg:max-w-5xl mx-auto">
+          <div className="max-w-3xl md:max-w-4xl lg:max-w-6xl mx-auto">
             {/* 区域标题 - 左对齐 + 细分割线 */}
             <div className="flex items-center gap-4 mb-6">
               <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white whitespace-nowrap">最新文章</h2>

@@ -48,7 +48,9 @@ export const getArticles = async (page: number = 1, limit: number = 10): Promise
   return withCache(cacheKey, async () => {
     return withQueryPerformance(`getArticles-page-${page}`, async () => {
       // 只查询必要的字段 - 列表页面不需要完整 content，但需要 length(content) 计算阅读时长
-      const columns = 'post_id,title,author,user_id,tags,views,likes_count,dislikes_count,comments_count,created_at,updated_at,content_length:length(content)';
+      // （dbapi 白名单不支持别名/表达式语法，客户端分页列表暂不带 content_length，阅读时长由
+      //   ArticleCard 走标题字数兜底；首页首屏的 content_length 由服务端 queries.ts 直查提供）
+      const columns = 'post_id,title,author,user_id,tags,views,likes_count,dislikes_count,comments_count,created_at,updated_at';
       
       const articles = await new QueryBuilder('posts')
         .select(columns)

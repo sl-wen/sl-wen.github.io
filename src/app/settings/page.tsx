@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+use React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/utils/auth-context';
 import { supabase } from '@/utils/supabase-config';
@@ -120,19 +120,25 @@ export default function SettingsPage() {
   const [messageType, setMessageType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
 
   // 邮件重置链接落地时用户必然未登录，视为免登录流程，跳过未登录跳转。
-  // 用 window.location.search 读取（客户端一次渲染即稳定，避免 useSearchParams 的 Suspense 边界要求）。
-  const resetToken = useMemo(() => {
-    if (typeof window === 'undefined') return '';
-    return new URLSearchParams(window.location.search).get('reset_token') || '';
-  }, []);
-  const isResetFlow = resetToken.length > 0;
-
-  // 检查登录状态
+  // token 只能在客户端读取（window.location.search），SSR 时为空——
+  // 为避免 hydration 不一致（React #418），用 useEffect 在挂载后再切换到重置流程，
+  // 首帧服务端与客户端都渲染「需要登录」外壳，随后无闪断地替换为重置面板。
+  const [resetToken, setResetToken] = useState('');
+  const [resetTokenReady, setResetTokenReady] = useState(false);
   useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('reset_token') || '';
+    setResetToken(token);
+    setResetTokenReady(true);
+  }, []);
+  const isResetFlow = resetTokenReady && resetToken.length > 0;
+
+  // 检查登录状态（reset 流程挂载完成后才判断，避免误跳登录页）
+  useEffect(() => {
+    if (!resetTokenReady) return;
     if (!isResetFlow && !userProfile) {
       router.push('/login');
     }
-  }, [isResetFlow, userProfile, router]);
+  }, [resetTokenReady, isResetFlow, userProfile, router]);
 
   if (isResetFlow) {
     return <ResetPasswordPanel token={resetToken} />;

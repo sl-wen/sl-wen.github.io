@@ -1,18 +1,30 @@
-'use client';
+import React from 'react';
+import { getHomeArticles, getSiteStats } from '@/server/queries';
+import ArticleList from '@/components/ArticleList';
+import type { Article } from '@/utils/articleService';
 
-import { useHomeData } from '@/hooks/useHomeData';
-import React, { Suspense, lazy } from 'react';
-
-// 懒加载 ArticleList 组件 - 优化首屏加载性能
-const ArticleList = lazy(() => import('@/components/ArticleList'));
+/**
+ * 首页 —— Server Component + ISR。
+ *
+ * - 文章首页 10 篇 + 站点统计在服务端直查 PostgreSQL（src/server/queries.ts），
+ *   浏览器收到完整 HTML，不再发起 5 次 /api/db/* 往返（实测 575ms → 目标 <200ms）。
+ * - revalidate = 60：列表与统计每分钟后台刷新；文章发布/更新时由
+ *   /api/db/posts 的 POST/PATCH handler 调 revalidatePath('/') 立即失效。
+ * - 登录态相关内容（问候语 suppressHydrationWarning、点赞/评论/任务）仍由客户端组件处理，不进缓存。
+ */
+export const revalidate = 60;
 
 // 首页组件 - 博客网站的主页面，包含欢迎区域和文章列表
-export default function HomePage() {
-  // 获取首页数据 - 包含访问量、文章数等统计信息
-  const { articlesCount, totalViews, loading } = useHomeData();
+export default async function HomePage() {
+  // 并行取首页文章与站点统计；无 DB 环境（本地/CI 构建）降级为空值，不影响构建
+  const [homeArticles, stats] = await Promise.all([
+    getHomeArticles(1, 10),
+    getSiteStats()
+  ]);
+  const initialArticles = homeArticles as unknown as Article[];
 
   // 根据当前时间生成问候语，不做秒级定时器
-  // 注意：首页是构建时预渲染的，HTML 里的问候语在构建后就固定了，和浏览器按访问时间算出的
+  // 注意：ISR 页面 HTML 里的问候语在渲染后就固定了，和浏览器按访问时间算出的
   // 结果经常不同。这种不一致会触发 React 水合错误（#418），登录状态下出错后文章列表会
   // 一直加载不出来，所以下面的 <p> 必须保留 suppressHydrationWarning。
   const getGreeting = () => {
@@ -72,18 +84,18 @@ export default function HomePage() {
                 </a>
               </div>
 
-              {/* 统计 - 一行内联数字，去掉玻璃卡 */}
+              {/* 统计 - 服务端取值随 HTML 输出，随 revalidate=60 自然刷新 */}
               <div className="animate-rise-in flex items-center gap-6 pt-4 text-sm text-gray-500 dark:text-gray-400" style={{ animationDelay: '240ms' }}>
                 <span>
                   <span className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums align-middle">
-                    {loading ? '—' : articlesCount}
+                    {stats.articlesCount}
                   </span>
                   <span className="ml-1.5">篇文章</span>
                 </span>
                 <span className="w-px h-4 bg-gray-200 dark:bg-gray-700" aria-hidden="true"></span>
                 <span>
                   <span className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums align-middle">
-                    {loading ? '—' : totalViews}
+                    {stats.totalViews}
                   </span>
                   <span className="ml-1.5">次阅读</span>
                 </span>
@@ -93,7 +105,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 最新文章区域 */}
+      {/* 最新文章区域 - 首页 10 篇由服务端渲染，分页「加载更多」仍走客户端 API */}
       <section id="articles" className="py-10 bg-gray-50 dark:bg-gray-900/60">
         <div className="container mx-auto px-4">
           <div className="max-w-3xl md:max-w-4xl lg:max-w-5xl mx-auto">
@@ -102,25 +114,7 @@ export default function HomePage() {
               <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white whitespace-nowrap">最新文章</h2>
               <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700"></div>
             </div>
-            <Suspense fallback={
-              <div className="space-y-4">
-                {[...Array(3)].map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200/80 dark:border-gray-700/80">
-                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-3"></div>
-                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-full mb-2"></div>
-                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-5/6 mb-4"></div>
-                      <div className="flex justify-between items-center">
-                        <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/4"></div>
-                        <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/6"></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            }>
-              <ArticleList />
-            </Suspense>
+            <ArticleList initialArticles={initialArticles} />
           </div>
         </div>
       </section>

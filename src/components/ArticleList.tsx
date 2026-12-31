@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getArticles, Article } from '@/utils/articleService';
 import ArticleCard from './ArticleCard';
 import { Alert } from './ui';
-import Loading from './Loading';
 
 // 骨架屏组件（对齐 ArticleCard v3 布局：meta 行 + 标题 + 摘要 + 底栏）
 const ArticleSkeleton: React.FC = () => (
@@ -22,14 +21,23 @@ const ArticleSkeleton: React.FC = () => (
   </div>
 );
 
-const ArticleList: React.FC = () => {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [loading, setLoading] = useState(true);
+interface ArticleListProps {
+  /**
+   * Server Component 传入的首页数据（ISR 预渲染），首屏不再发 API。
+   * 「加载更多」等后续分页仍走 /api/db/posts。
+   */
+  initialArticles?: Article[];
+}
+
+const ArticleList: React.FC<ArticleListProps> = ({ initialArticles }) => {
+  const [articles, setArticles] = useState<Article[]>(initialArticles ?? []);
+  const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [initialLoad, setInitialLoad] = useState(true);
+  // 有服务端初始数据时跳过首屏请求（服务端已取第 1 页 10 条）
+  const [initialLoad, setInitialLoad] = useState(!initialArticles?.length);
 
   // 预加载缓存
   const [preloadCache, setPreloadCache] = useState<Map<number, Article[]>>(new Map());
@@ -61,8 +69,13 @@ const ArticleList: React.FC = () => {
       if (data.length < 10) {
         setHasMore(false);
       }
-      
-      setArticles((prev) => (pageNum === 1 ? data : [...prev, ...data]));
+
+      // 追加前去重：ISR 静默刷新场景下避免服务端首屏与客户端重复
+      setArticles((prev) => {
+        if (pageNum === 1) return data;
+        const seen = new Set(prev.map((a) => a.post_id));
+        return [...prev, ...data.filter((a) => !seen.has(a.post_id))];
+      });
       setError(null);
       
       // 预加载下一页数据（如果还有更多数据且未缓存）

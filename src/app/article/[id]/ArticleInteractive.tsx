@@ -339,11 +339,12 @@ export default function ArticleInteractive({ article: initialArticle, contentHtm
               <Icon name="user" className="w-4 h-4" />
               {article.author}
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span suppressHydrationWarning className="inline-flex items-center gap-1.5">
               <Icon name="calendar" className="w-4 h-4" />
               {new Date(article.created_at).toLocaleDateString()}
             </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
+            {/* 浏览量：服务端 HTML 是 ISR 缓存值，客户端上报后 +1，预期差异 */}
+            <span suppressHydrationWarning className="inline-flex items-center gap-1.5 tabular-nums">
               <Icon name="eye" className="w-4 h-4" />
               {article.views || 0} 次浏览
             </span>

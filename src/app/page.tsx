@@ -37,85 +37,77 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen">
-      {/* 英雄区块 - editorial 克制浅色 / aurora 极光深色，由主题 token 切换 */}
-      <section className="relative border-b border-gray-200/70 dark:border-gray-800/70 bg-white dark:bg-gray-950 overflow-hidden">
-        {/* 极淡网格纹理 + 极光光晕（静态合成层，仅 opacity 随主题过渡） */}
-        <div className="absolute inset-0 bg-grid-fade pointer-events-none" />
-        <div className="hero-aurora" aria-hidden="true" />
+      {/* 英雄区块 - 2027-01-01 纸感版：去光晕/网格，阅读页而非落地页 */}
+      <section className="relative border-b border-[var(--line)] bg-[var(--paper)] overflow-hidden">
+        <div className="mx-auto max-w-[720px] px-5 pt-12 pb-10 md:pt-16 md:pb-12">
+          <div className="space-y-4">
+            {/* 问候语 - 纯文本小字 */}
+            <p className="animate-rise-in text-sm tracking-wide text-[var(--ink-3)]" style={{ animationDelay: '0ms' }} suppressHydrationWarning>
+              {getGreeting()}
+            </p>
 
-        <div className="container mx-auto px-4 pt-14 pb-12 md:pt-20 md:pb-16 relative z-10">
-          <div className="max-w-3xl mx-auto">
-            <div className="space-y-6">
-              {/* 问候语 - 纯文本小字，不做胶囊装饰 */}
-              <p className="animate-rise-in text-sm tracking-wide text-gray-500 dark:text-gray-400" style={{ animationDelay: '0ms' }} suppressHydrationWarning>
-                {getGreeting()}
-              </p>
+            {/* 主标题 - 32px/600，阅读尺度 */}
+            <h1 className="animate-rise-in hero-title text-[28px] md:text-[32px] font-semibold tracking-tight leading-[1.2] text-[var(--ink)]" style={{ animationDelay: '60ms' }}>
+              鱼鱼的博客
+              <span className="block mt-2 text-base md:text-lg font-normal text-[var(--ink-3)]">
+                分享知识，记录成长
+              </span>
+            </h1>
 
-              {/* 主标题 - 同字体加粗强调，不用渐变字 */}
-              <h1 className="animate-rise-in hero-title text-4xl md:text-5xl font-bold tracking-tight leading-[1.1] text-gray-900 dark:text-gray-50" style={{ animationDelay: '60ms' }}>
-                鱼鱼的博客
-                <span className="block mt-3 text-xl md:text-2xl font-normal text-gray-500 dark:text-gray-400">
-                  分享知识，记录成长
+            {/* 介绍 - 一句就够，强调色只出现这一次 */}
+            <p className="animate-rise-in text-[15px] md:text-base text-[var(--ink-2)] leading-relaxed max-w-[65ch]" style={{ animationDelay: '120ms' }}>
+              在这里分享技术见解、生活感悟和创意思考，
+              <span className="text-[var(--accent)]">探索知识的边界</span>。
+            </p>
+
+            {/* 行动按钮 - 一个主 CTA + 一个次级，收紧尺寸 */}
+            <div className="animate-rise-in flex flex-col sm:flex-row gap-2.5 pt-1" style={{ animationDelay: '180ms' }}>
+              <a
+                href="#articles"
+                className="btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium active:translate-y-px"
+              >
+                开始阅读
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </a>
+              <a
+                href="/about"
+                className="btn-secondary inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium active:translate-y-px"
+              >
+                了解更多
+              </a>
+            </div>
+
+            {/* 统计 - 服务端取值随 HTML 输出，随 revalidate=60 自然刷新 */}
+            <div className="animate-rise-in flex items-center gap-5 pt-3 text-[13px] text-[var(--ink-3)]" style={{ animationDelay: '240ms' }}>
+              <span>
+                <span className="text-lg md:text-xl font-semibold text-[var(--ink)] tabular-nums align-middle">
+                  {stats.articlesCount}
                 </span>
-              </h1>
-
-              {/* 介绍 - 一句就够，链接色只出现这一次 */}
-              <p className="animate-rise-in text-base md:text-lg text-gray-600 dark:text-gray-300 leading-relaxed max-w-[65ch]" style={{ animationDelay: '120ms' }}>
-                在这里分享技术见解、生活感悟和创意思考，
-                <span className="text-blue-600 dark:text-blue-400">探索知识的边界</span>。
-              </p>
-
-              {/* 行动按钮 - 一个主 CTA + 一个次级，同字体同色系 */}
-              <div className="animate-rise-in flex flex-col sm:flex-row gap-3 pt-2" style={{ animationDelay: '180ms' }}>
-                <a
-                  href="#articles"
-                  className="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 text-base active:translate-y-px"
-                >
-                  开始阅读
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </a>
-                <a
-                  href="/about"
-                  className="btn-secondary inline-flex items-center justify-center px-6 py-3 text-base active:translate-y-px"
-                >
-                  了解更多
-                </a>
-              </div>
-
-              {/* 统计 - 服务端取值随 HTML 输出，随 revalidate=60 自然刷新 */}
-              <div className="animate-rise-in flex items-center gap-6 pt-4 text-sm text-gray-500 dark:text-gray-400" style={{ animationDelay: '240ms' }}>
-                <span>
-                  <span className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums align-middle">
-                    {stats.articlesCount}
-                  </span>
-                  <span className="ml-1.5">篇文章</span>
+                <span className="ml-1.5">篇文章</span>
+              </span>
+              <span className="w-px h-4 bg-[var(--line)]" aria-hidden="true"></span>
+              <span>
+                <span className="text-lg md:text-xl font-semibold text-[var(--ink)] tabular-nums align-middle">
+                  {stats.totalViews}
                 </span>
-                <span className="w-px h-4 bg-gray-200 dark:bg-gray-700" aria-hidden="true"></span>
-                <span>
-                  <span className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums align-middle">
-                    {stats.totalViews}
-                  </span>
-                  <span className="ml-1.5">次阅读</span>
-                </span>
-              </div>
+                <span className="ml-1.5">次阅读</span>
+              </span>
             </div>
           </div>
         </div>
       </section>
 
       {/* 最新文章区域 - 首页 10 篇由服务端渲染，分页「加载更多」仍走客户端 API */}
-      <section id="articles" className="py-10 bg-gray-50 dark:bg-gray-900/60">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl md:max-w-4xl lg:max-w-6xl mx-auto">
-            {/* 区域标题 - 左对齐 + 细分割线 */}
-            <div className="flex items-center gap-4 mb-6">
-              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white whitespace-nowrap">最新文章</h2>
-              <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700"></div>
-            </div>
-            <ArticleList initialArticles={initialArticles} />
+      <section id="articles" className="py-10 bg-[var(--paper-sunk)]">
+        <div className="mx-auto max-w-[720px] px-5">
+          {/* 区域标题 - 左对齐 + 细分割线 */}
+          <div className="flex items-center gap-4 mb-5">
+            <h2 className="text-lg md:text-xl font-semibold tracking-tight text-[var(--ink)] whitespace-nowrap">最新文章</h2>
+            <div className="flex-1 h-px bg-[var(--line)]"></div>
           </div>
+          <ArticleList initialArticles={initialArticles} />
         </div>
       </section>
     </div>

@@ -142,15 +142,15 @@ const Header: React.FC = () => {
     </button>
   );
 
-  const headerCls = `sticky top-0 z-40 w-full border-b backdrop-blur transition-all duration-300 pwa-safe-header ${
+  const headerCls = `sticky top-0 z-40 w-full border-b backdrop-blur-xl transition-all duration-300 pwa-safe-header ${
     scrolled
-      ? 'border-gray-200/80 dark:border-gray-700/80 bg-white/85 dark:bg-gray-900/85 shadow-sm'
-      : 'border-transparent bg-white/60 dark:bg-gray-900/60'
+      ? 'border-[var(--line)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] shadow-[0_1px_2px_rgba(32,42,48,0.04)]'
+      : 'border-transparent bg-[color-mix(in_srgb,var(--paper)_85%,transparent)]'
   }`;
   // 在组件挂载之前返回占位内容 - 避免布局偏移
   if (!mounted) {
     return (
-      <header className="sticky top-0 z-40 w-full border-b border-gray-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-40 w-full border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-2">
             {/* Logo区域 */}
@@ -161,7 +161,7 @@ const Header: React.FC = () => {
               <div className="relative h-8 w-8 rounded-full overflow-hidden">
                 <Image src={defaultLogoUrl} alt="Logo" fill className="object-cover" />
               </div>
-              <span className="whitespace-nowrap text-base sm:text-lg md:text-xl font-bold tracking-tight text-gray-900 dark:text-white">鱼鱼的博客</span>
+              <span className="whitespace-nowrap text-base sm:text-lg md:text-lg font-semibold tracking-tight text-[var(--ink)]">鱼鱼的博客</span>
             </Link>
 
             {/* 桌面端导航菜单 */}
@@ -226,7 +226,7 @@ const Header: React.FC = () => {
                   }}
                 />
               </div>
-              <span className="whitespace-nowrap text-base sm:text-lg md:text-xl font-bold tracking-tight text-gray-900 dark:text-white">鱼鱼的博客</span>
+              <span className="whitespace-nowrap text-base sm:text-lg md:text-lg font-semibold tracking-tight text-[var(--ink)]">鱼鱼的博客</span>
             </Link>
 
             {/* 桌面端导航菜单 */}

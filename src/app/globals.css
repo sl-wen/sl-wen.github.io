@@ -9,17 +9,39 @@
 /* Tailwind v4 默认 dark: 跟随媒体查询；改为 .dark 类驱动，使主题切换可覆盖系统偏好 */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ===== 设计 Token（2026-12-29）：editorial 克制浅色 / aurora 极光深色 =====
+/* ===== 设计 Token（2027-01-01 重订，参照 aihot.news 实测 computed style）=====
+   editorial：纸感暖白 + 墨青文字 + 青绿强调（去 SaaS 蓝）
+   aurora：   暖灰深色 + 浅青强调
    35 个页面通过现有 dark: 类 + 下列语义 token 自动继承，无需逐页重写 */
 :root {
-  --ui-accent: #2563eb;
-  --ui-accent-2: #3b82f6;
+  /* 纸感三层底色 */
+  --paper: #faf9f6;          /* 页面底 */
+  --paper-sunk: #f3f3ef;     /* 下沉区（列表背景） */
+  --paper-card: #ffffff;     /* 卡片 */
+  /* 文字层次 */
+  --ink: #202a30;            /* 正文/标题 */
+  --ink-2: #303c42;          /* 次级强调 */
+  --ink-3: #59656b;          /* 辅助文字 */
+  --ink-4: #657176;          /* 占位/禁用 */
+  /* 线条与强调 */
+  --line: #dfe4e1;           /* 边框 */
+  --line-strong: #d1d9d5;    /* hover 边框 */
+  --accent: #176b75;         /* 青绿主强调 */
+  --accent-soft: rgba(23, 107, 117, 0.08);
+  --amber: #7c5a24;          /* 琥珀：仅用于精选/置顶标记 */
+  --amber-soft: rgba(184, 135, 58, 0.10);
+  /* 阴影：极淡，靠边框分层而非阴影 */
+  --shadow-card: 0 1px 2px rgba(32, 42, 48, 0.04);
+  --shadow-card-hover: 0 2px 8px rgba(32, 42, 48, 0.07);
+
+  --ui-accent: var(--accent);
+  --ui-accent-2: #1f8a94;
   --ui-accent-text: #ffffff;
-  --ui-glow-a: rgba(59, 130, 246, 0.10);
-  --ui-glow-b: rgba(148, 163, 184, 0.08);
-  --ui-spot: rgba(37, 99, 235, 0.08);
-  --ui-halo: rgba(37, 99, 235, 0.22);
-  --ui-grid: rgba(100, 116, 139, 0.08);
+  --ui-glow-a: rgba(23, 107, 117, 0.06);
+  --ui-glow-b: rgba(184, 135, 58, 0.05);
+  --ui-spot: rgba(23, 107, 117, 0.06);
+  --ui-halo: rgba(23, 107, 117, 0.18);
+  --ui-grid: rgba(89, 101, 107, 0.05);
   --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ui-t-fast: 150ms;
   --ui-t-normal: 240ms;
@@ -27,34 +49,56 @@
 }
 
 html[data-theme="aurora"] {
-  --ui-accent: #38bdf8;
-  --ui-accent-2: #818cf8;
+  --paper: #1a1d1f;
+  --paper-sunk: #15181a;
+  --paper-card: #23282b;
+  --ink: #e6e8e6;
+  --ink-2: #c9cecc;
+  --ink-3: #8e989c;
+  --ink-4: #657176;
+  --line: #2f3639;
+  --line-strong: #3d4649;
+  --accent: #4fb3bf;
+  --accent-soft: rgba(79, 179, 191, 0.12);
+  --amber: #d4a356;
+  --amber-soft: rgba(212, 163, 86, 0.12);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  --ui-accent: #4fb3bf;
+  --ui-accent-2: #6cc5cf;
   --ui-accent-text: #04121f;
-  --ui-glow-a: rgba(56, 189, 248, 0.22);
-  --ui-glow-b: rgba(129, 140, 248, 0.18);
-  --ui-spot: rgba(56, 189, 248, 0.12);
-  --ui-halo: rgba(56, 189, 248, 0.28);
-  --ui-grid: rgba(148, 163, 184, 0.07);
+  --ui-glow-a: rgba(79, 179, 191, 0.16);
+  --ui-glow-b: rgba(212, 163, 86, 0.10);
+  --ui-spot: rgba(79, 179, 191, 0.10);
+  --ui-halo: rgba(79, 179, 191, 0.24);
+  --ui-grid: rgba(148, 163, 184, 0.05);
+}
+
+/* 字体：系统字体栈，零字体下载（参照 aihot.news：system-ui 1192 处 / Inter 0 处） */
+:root {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 /* 关键渲染路径优化 */
 @layer base {
 
-  /* 预加载关键字体 */
-  @font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('https://fonts.gstatic.com/s/inter/v12/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hiA.woff2') format('woff2');
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-  }
+  /* 字体：系统字体栈（2027-01-01 起移除 Inter @font-face，零字体下载） */
 
   /* 优化滚动性能 */
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 全局底色与文字：纸感三层 */
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
   }
 
   /* 优化选择器性能 */
@@ -324,16 +368,23 @@ html[data-theme="aurora"] {
     @apply bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 font-medium py-2 px-4 rounded-lg border border-gray-200 dark:border-gray-700 transition-colors duration-200;
   }
 
-  /* 卡片组件（轻度阴影，hover 微抬升 + 游标微光；微光由 --mx/--my 驱动，仅 opacity 过渡） */
+  /* 卡片组件（2027-01-01 纸感版：白底 + 细边框 + 极淡阴影分层，hover 边框加深而非蓝色光晕；
+     游标微光保留但改为中性极淡，由 --mx/--my 驱动，仅 opacity 过渡） */
   .card {
     --mx: 50%;
     --my: 50%;
     --spot-op: 0;
-    @apply bg-white dark:bg-gray-800 rounded-xl shadow-sm transition-all duration-300 border border-gray-200/80 dark:border-gray-700/80 hover:shadow-md hover:border-gray-300/80 dark:hover:border-gray-600/80 hover:-translate-y-0.5;
+    background-color: var(--paper-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+    transition: border-color var(--ui-t-normal) var(--ui-ease), box-shadow var(--ui-t-normal) var(--ui-ease);
     position: relative;
   }
   .card:hover {
     --spot-op: 1;
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-card-hover);
   }
   .card::before {
     content: '';
@@ -390,12 +441,12 @@ html[data-theme="aurora"] {
 
   /* 导航链接样式（单色 accent，去渐变下划线） */
   .nav-link {
-    @apply relative text-gray-600 text-sm md:text-base dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-200 px-3 py-1.5 rounded-full;
+    @apply relative text-[var(--ink-3)] text-sm hover:text-[var(--ink)] transition-colors duration-200 px-3 py-1.5 rounded-full;
   }
 
   .nav-link::after {
     content: '';
-    @apply absolute bottom-0.5 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-full transition-all duration-200;
+    @apply absolute bottom-0.5 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[var(--accent)] rounded-full transition-all duration-200;
   }
 
   .nav-link:hover::after {
@@ -403,7 +454,7 @@ html[data-theme="aurora"] {
   }
 
   .nav-link-active {
-    @apply text-blue-600 dark:text-blue-400 font-semibold bg-blue-50/80 dark:bg-blue-950/40;
+    @apply text-[var(--accent)] font-semibold bg-[var(--accent-soft)];
   }
 
   .nav-link-active::after {

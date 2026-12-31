@@ -24,6 +24,22 @@ export default function ServiceWorkerRegistration() {
           if (res.ok) {
             const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
             console.log('Service Worker registered successfully:', registration);
+
+            // 部署新版本后自动加载：SW 更新就绪时立即接管并刷新页面
+            registration.addEventListener('updatefound', () => {
+              const installing = registration.installing;
+              if (!installing) return;
+              installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                  // 新 SW 就绪且当前页面受旧 SW 控制：说明有新版本上线
+                  console.log('New version available, reloading...');
+                  window.location.reload();
+                }
+              });
+            });
+
+            // 首次注册（当前页面不受 SW 控制）也检查是否需要激活新版
+            registration.update().catch(() => {});
           } else {
             // 文件不存在：确保注销已有的 ServiceWorker
             const regs = await navigator.serviceWorker.getRegistrations();

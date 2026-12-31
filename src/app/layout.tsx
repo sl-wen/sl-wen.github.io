@@ -6,18 +6,10 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import SpotlightEffect from '@/components/SpotlightEffect';
 import type { Metadata, Viewport } from 'next';
 import dynamic from 'next/dynamic';
-import { Inter } from 'next/font/google';
 import './globals.css';
 
-// 优化字体加载 - 配置Inter字体，提升加载性能
-const inter = Inter({
-  subsets: ['latin'], // 字体子集，只加载拉丁字符
-  display: 'swap', // 字体显示策略，在字体加载时使用系统字体
-  preload: true, // 预加载字体文件
-  fallback: ['system-ui', 'arial'], // 字体加载失败时的回退字体
-  variable: '--font-inter', // CSS变量名
-  adjustFontFallback: false, // 禁用字体回退调整
-});
+// 字体：2027-01-01 起移除 next/font Inter（构建期下载 woff2 + body 级 className 覆盖），
+// 改用 globals.css 的系统字体栈 var(--font-sans)，零字体请求、中文渲染更准确。
 
 // 动态导入组件以优化加载 - 使用代码分割减少初始包大小
 const Header = dynamic(() => import('@/components/Header'), {
@@ -135,7 +127,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className={`${inter.className} antialiased`}>
+      <body className="antialiased">
         {/* 认证提供者 - 为整个应用提供用户认证上下文 */}
         <ThemeProvider>
         <AuthProvider>

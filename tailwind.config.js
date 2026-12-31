@@ -59,13 +59,14 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          'Inter',
+          'system-ui',
           '-apple-system',
           'BlinkMacSystemFont',
-          'Segoe UI',
-          'Noto Sans',
-          'Helvetica',
-          'Arial',
+          '"Segoe UI"',
+          '"PingFang SC"',
+          '"Hiragino Sans GB"',
+          '"Microsoft YaHei"',
+          '"Noto Sans SC"',
           'sans-serif',
           'Apple Color Emoji',
           'Segoe UI Emoji'

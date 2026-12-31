@@ -42,31 +42,30 @@
   --color-slate-900: #202a30;
 }
 
-/* aurora 深色下反转色阶：dark:bg-gray-900 应为深底、dark:text-gray-300 应为浅字。
-   覆盖 @theme 同名变量即可，无需改任何 dark: 类。 */
+/* aurora 深色：**只换 blue 阶为暖青**，gray 阶保持 Tailwind 默认。
+   原因：全站有 36 处 text-gray-[789]00 没有 dark:text- 配对（privacy/terms/settings 集中），
+   若在深色下改 gray 阶方向或色值，这些位置会从「可读」变「消失」。gray 的暖化留到逐页修复时做。
+   blue 阶在深色下整体提亮（原 blue-600 在深底上对比不足）。 */
 html[data-theme="aurora"] {
-  --color-gray-50:  #1a1d1f;
-  --color-gray-100: #1f2326;
-  --color-gray-200: #2a3034;
-  --color-gray-300: #3a4246;
-  --color-gray-400: #5c676c;
-  --color-gray-500: #7a868b;
-  --color-gray-600: #99a4a8;
-  --color-gray-700: #b5bfc2;
-  --color-gray-800: #cdd4d5;
-  --color-gray-900: #e4e7e5;
-  --color-gray-950: #f1f3f1;
-
-  --color-blue-300: #1f5f67;
-  --color-blue-400: #1d6c75;
-  --color-blue-500: #2a818b;
+  --color-blue-300: #8dd4db;
+  --color-blue-400: #6cc5cf;
+  --color-blue-500: #4fb3bf;
   --color-blue-600: #4fb3bf;
   --color-blue-700: #6cc5cf;
   --color-blue-800: #8dd4db;
   --color-blue-900: #b0e1e5;
+}
 
-  --color-slate-700: #b5bfc2;
-  --color-slate-900: #e4e7e5;
+/* 119 处 dark:text-white 字面白 → 暖白 --ink。
+   只匹配 dark: 变体，不影响浅色 bg-white 等语义。 */
+html[data-theme="aurora"] .dark\:text-white {
+  color: var(--ink);
+}
+
+/* 119 处 dark:text-white 字面白 → 暖白 --ink（与 gray-900 阶一致）。
+   只匹配 dark: 变体，不影响浅色 bg-white 等语义。 */
+html[data-theme="aurora"] .dark\:text-white {
+  color: var(--ink);
 }
 
 /* ===== 设计 Token（2027-01-01 重订，参照 aihot.news 实测 computed style）=====

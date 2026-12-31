@@ -52,6 +52,7 @@ async function sendMail(to: string, subject: string, html: string): Promise<Mail
       subject,
       html
     });
+    console.info(`[mailer] sent to ${to}: ${info.messageId}`);
     return { sent: true, messageId: info.messageId };
   } catch (err) {
     console.error('[mailer] send failed:', err instanceof Error ? err.message : err);

@@ -22,7 +22,7 @@ rss.xml
 sitemap.xml
 fallback*.js
 workbox*.js
-package-lock.json
+
 tsconfig.tsbuildinfo
 
 # IDE 和编辑器文件
@@ -61,7 +61,7 @@ out/
 tsconfig.tsbuildinfo
 
 # Package managers
-package-lock.json
+
 yarn.lock
 pnpm-lock.yaml
 pnpm-store/

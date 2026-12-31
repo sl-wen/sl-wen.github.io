@@ -21,7 +21,7 @@ try {
     writeFileSync(SW_PATH, sw);
     console.log(`[postbuild-sw] sw.js version -> v-${buildId}`);
   } else if (!sw.includes(`v-${buildId}`)) {
-    // 构建过但 sw.js 被还原：重新替换（兼容重复构建）
+    // 构建过但 sw.js 是旧版本号（重复构建或上一次的注入被提交）：重新替换
     sw = sw.replace(/const VERSION = '[^']*';/, `const VERSION = 'v-${buildId}';`);
     writeFileSync(SW_PATH, sw);
     console.log(`[postbuild-sw] sw.js version reset -> v-${buildId}`);

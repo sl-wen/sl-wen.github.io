@@ -73,3 +73,6 @@ npm-debug.log*
 .cache/
 .turbo/
 .eslintcache
+
+# sw.js 版本号由 postbuild 注入，不入库
+public/sw.js

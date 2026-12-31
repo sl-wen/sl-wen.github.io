@@ -76,3 +76,6 @@ npm-debug.log*
 
 # sw.js 版本号由 postbuild 注入，不入库
 public/sw.js
+.env
+.env.local
+.env.bak*

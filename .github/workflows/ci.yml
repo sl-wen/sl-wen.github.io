@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [react]
+  pull_request:
+    branches: [react]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run tsc
+
+      - name: Build
+        run: npm run build
+        env:
+          # Server Component 直查库在构建期会被 queries.ts 的优雅降级跳过；
+          # 这里仍提供一个假连接串以防万一（不会真正连接）
+          BLOG_DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
+
+      - name: Upload build artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-build
+          path: |
+            .next/standalone
+            .next/static
+            .next/BUILD_ID
+          retention-days: 3
+        continue-on-error: true

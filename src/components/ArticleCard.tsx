@@ -56,9 +56,9 @@ const ArticleCard: React.FC<ArticleCardProps> = ({ article, index = 0 }) => {
       <div className="relative z-10 p-6">
         {/* 头部 - 日期和阅读时长（去掉作者头像假绿点和假难度标签） */}
         <div className="flex items-center gap-2 mb-3 text-xs text-gray-500 dark:text-gray-400">
-          <time>{formatDate()}</time>
+          <time suppressHydrationWarning>{formatDate()}</time>
           <span className="w-px h-3 bg-gray-200 dark:bg-gray-600" aria-hidden="true"></span>
-          <span>{getReadingTime()} 分钟阅读</span>
+          <span suppressHydrationWarning>{getReadingTime()} 分钟阅读</span>
         </div>
 
         {/* 文章标题 */}

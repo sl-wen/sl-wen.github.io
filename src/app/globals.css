@@ -45,21 +45,39 @@
 /* aurora 深色：**只换 blue 阶为暖青**，gray 阶保持 Tailwind 默认。
    原因：全站有 36 处 text-gray-[789]00 没有 dark:text- 配对（privacy/terms/settings 集中），
    若在深色下改 gray 阶方向或色值，这些位置会从「可读」变「消失」。gray 的暖化留到逐页修复时做。
-   blue 阶在深色下整体提亮（原 blue-600 在深底上对比不足）。 */
+   blue 阶保持深青：18 处「bg-blue-600 + text-white」按钮需要深底才够对比（#176b75 白字 6.18）；
+   链接/强调字（text-blue-*）在下方单独提亮。 */
 html[data-theme="aurora"] {
-  --color-blue-300: #8dd4db;
-  --color-blue-400: #6cc5cf;
-  --color-blue-500: #4fb3bf;
-  --color-blue-600: #4fb3bf;
-  --color-blue-700: #6cc5cf;
-  --color-blue-800: #8dd4db;
-  --color-blue-900: #b0e1e5;
+  --color-blue-700: #145a62;
+}
+
+/* 深色下链接/强调字提亮：text-blue-600/700 在深底需 ≥4.5，#4fb3bf 在卡片底 6.05。
+   排除带 text-white 的元素（按钮是青底白字，不是蓝字）。 */
+html[data-theme="aurora"] :is(.text-blue-500, .text-blue-600, .text-blue-700):not([class*="text-white"]) {
+  color: #4fb3bf;
 }
 
 /* 119 处 dark:text-white 字面白 → 暖白 --ink。
    只匹配 dark: 变体，不影响浅色 bg-white 等语义。 */
 html[data-theme="aurora"] .dark\:text-white {
   color: var(--ink);
+}
+
+/* 深色兜底（2027-01-01 对比度扫描发现）：全站 157 处 text-gray-900 / 56 处 text-gray-600 / 32 处 700
+   没有配 dark:text-，深色模式下仍是深字 → 直接消失（privacy/terms 正文 cr=1、工具页 label cr=1.31）。
+   只命中「class 里不含任何 dark:text-」的元素——作者已配对的位置（dark:text-gray-300 等，
+   特异性 1）不受影响。 */
+html[data-theme="aurora"] :is(.text-gray-600, .text-gray-700, .text-gray-800, .text-gray-900):not([class*="dark:text-"]) {
+  color: var(--ink);
+}
+html[data-theme="aurora"] :is(.text-gray-500):not([class*="dark:text-"]) {
+  color: var(--ink-3);
+}
+
+/* 作者配对的 dark:text-gray-400/500（81+17 处）取的是 @theme 浅色值 #8a9498/#6b767b，
+   在深底 cr=3.59/3.65 未达 AA；深色下应取 --ink-3（#8e989c，cr≈5.3）。 */
+html[data-theme="aurora"] :is(.dark\:text-gray-400, .dark\:text-gray-500) {
+  color: var(--ink-3);
 }
 
 /* 119 处 dark:text-white 字面白 → 暖白 --ink（与 gray-900 阶一致）。
@@ -558,13 +576,8 @@ html[data-theme="aurora"] {
   html[data-theme="aurora"] .text-gradient-hero {
     background-image: linear-gradient(100deg, var(--ui-accent), var(--ui-accent-2));
   }
-  /* 首页主标题：editorial 保持黑字，aurora 启用极光渐变 */
-  html[data-theme="aurora"] .hero-title {
-    background-image: linear-gradient(100deg, var(--ui-accent), var(--ui-accent-2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
+  /* 首页主标题：editorial / aurora 均为纯色（2027-01-01 纸感方针去渐变字；
+     原 aurora 渐变在暖青 token 下 color:transparent 导致 cr=1.24 不可读） */
 
   /* 网格纹理背景（hero 氛围，token 驱动） */
   .bg-grid-fade {

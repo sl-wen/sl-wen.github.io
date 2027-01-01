@@ -95,14 +95,14 @@ export const Modal: React.FC<ModalProps> = ({
         {(title || showCloseButton) && (
           <div className="flex items-center justify-between p-6 border-b border-gray-200">
             {title && (
-              <h2 className="text-xl font-semibold text-gray-900 leading-tight">{title}</h2>
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-50 leading-tight">{title}</h2>
             )}
             {showCloseButton && (
               <button
                 onClick={onClose}
                 className={cn(
                   'p-2 rounded-lg transition-colors duration-200',
-                  'text-gray-400 hover:text-gray-600 hover:bg-gray-100',
+                  'text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800',
                   'focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-20'
                 )}
                 aria-label="关闭"

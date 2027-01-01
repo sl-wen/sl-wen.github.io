@@ -518,20 +518,20 @@ export default function NovelPage() {
               <div className="flex-1">
                 <div className="font-semibold text-xl mb-2">
                   {novel.title}
-                  <span className="text-sm text-gray-500 ml-1">by {novel.author}</span>
-                  <span className="text-sm text-gray-600 ml-1">{novel.word_count}</span>
-                  <span className="text-sm text-gray-700 ml-1">{novel.status}</span>
+                  <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">by {novel.author}</span>
+                  <span className="text-sm text-gray-600 dark:text-gray-300 ml-1">{novel.word_count}</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-200 ml-1">{novel.status}</span>
                 </div>
-                <div className="text-gray-600 mb-2">
+                <div className="text-gray-600 dark:text-gray-300 mb-2">
                   简介: {novel.intro
                     ? novel.intro.length > 80
                       ? novel.intro.substring(0, 80) + '…'
                       : novel.intro
                     : '暂无简介'}
                 </div>
-                <div className="text-gray-600 mb-2">来源: {novel.source_name}</div>
+                <div className="text-gray-600 dark:text-gray-300 mb-2">来源: {novel.source_name}</div>
                 {novel.latest_chapter && (
-                  <div className="text-gray-700 mb-2">最新章节：{novel.latest_chapter}</div>
+                  <div className="text-gray-700 dark:text-gray-200 mb-2">最新章节：{novel.latest_chapter}</div>
                 )}
               </div>
             </div>
@@ -539,7 +539,7 @@ export default function NovelPage() {
             <div className="flex flex-wrap gap-2">
               {novel.url && (
                 <a
-                  className="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition"
+                  className="px-3 py-1 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition"
                   href={novel.url}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -584,10 +584,10 @@ export default function NovelPage() {
 
                 {/* 进度提示 */}
                 {(downloadingTxtIds.has(idx) || downloadingEpubIds.has(idx)) && (
-                  <div className="text-xs text-gray-600 ml-1 flex flex-col gap-1">
+                  <div className="text-xs text-gray-600 dark:text-gray-300 ml-1 flex flex-col gap-1">
                     {/* TXT 进度 */}
                     {downloadingTxtIds.has(idx) && txtDownloadStates[idx] && (
-                      <div className="text-xs text-gray-600 flex flex-col">
+                      <div className="text-xs text-gray-600 dark:text-gray-300 flex flex-col">
                         <div className="flex items-center">
                           {txtDownloadStates[idx]?.status === 'starting' && (
                             <>
@@ -631,7 +631,7 @@ export default function NovelPage() {
 
                     {/* EPUB 进度 */}
                     {downloadingEpubIds.has(idx) && epubDownloadStates[idx] && (
-                      <div className="text-xs text-gray-600 ml-1 flex flex-col">
+                      <div className="text-xs text-gray-600 dark:text-gray-300 ml-1 flex flex-col">
                         <div className="flex items-center">
                           {epubDownloadStates[idx]?.status === 'starting' && (
                             <>

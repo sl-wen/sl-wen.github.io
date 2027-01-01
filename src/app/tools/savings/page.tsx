@@ -40,7 +40,7 @@ export default function SavingsCalculatorPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
       <div className="container mx-auto px-4 max-w-3xl">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text白 mb-6">存款利率计算</h1>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-50 mb-6">存款利率计算</h1>
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-4 flex flex-col gap-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
             <Input type="number" label="本金" value={principal} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPrincipal(Number(e.target.value))} />

@@ -99,7 +99,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       <div className={wrapperClassName}>
         {/* 标签 */}
         {label && (
-          <label className="text-sm font-medium text-gray-900 leading-tight cursor-pointer">
+          <label className="text-sm font-medium text-gray-900 dark:text-gray-100 leading-tight cursor-pointer">
             {label}
             {props.required && <span className="text-red-500 ml-1">*</span>}
           </label>

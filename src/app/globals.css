@@ -63,20 +63,11 @@ html[data-theme="aurora"] .dark\:text-white {
   color: var(--ink);
 }
 
-/* 深色兜底（2027-01-01 对比度扫描发现）：全站 157 处 text-gray-900 / 56 处 text-gray-600 / 32 处 700
-   没有配 dark:text-，深色模式下仍是深字 → 直接消失（privacy/terms 正文 cr=1、工具页 label cr=1.31）。
-   只命中「class 里不含任何 dark:text-」的元素——作者已配对的位置（dark:text-gray-300 等，
-   特异性 1）不受影响。 */
-html[data-theme="aurora"] :is(.text-gray-600, .text-gray-700, .text-gray-800, .text-gray-900):not([class*="dark:text-"]) {
-  color: var(--ink);
-}
-html[data-theme="aurora"] :is(.text-gray-500):not([class*="dark:text-"]) {
-  color: #b8bfc1;
-}
-
 /* 作者配对的 dark:text-gray-400/500（81+17 处）取的是 @theme 浅色值 #8a9498/#6b767b，
    在 dark:bg-gray-800（#333d42）上 cr=3.59/3.65 未达 AA；提到 #b8bfc1
-   （gray-700 底 4.59 / gray-800 底 5.97，两种深底都达标）。 */
+   （gray-700 底 4.59 / gray-800 底 5.97，两种深底都达标）。
+   注：原「text-gray-600..900 无配对兜底」规则已于 2027-01-01 移除——74 处已逐文件补齐 dark:text-*，
+   不再需要 :not([class*=dark:text-]) 兜底。 */
 html[data-theme="aurora"] :is(.dark\:text-gray-400, .dark\:text-gray-500) {
   color: #b8bfc1;
 }

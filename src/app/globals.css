@@ -75,9 +75,9 @@ html[data-theme="aurora"] :is(.text-gray-500):not([class*="dark:text-"]) {
 }
 
 /* 作者配对的 dark:text-gray-400/500（81+17 处）取的是 @theme 浅色值 #8a9498/#6b767b，
-   在深底 cr=3.59/3.65 未达 AA；深色下应取 --ink-3（#8e989c，cr≈5.3）。 */
+   在 dark:bg-gray-800（#333d42）上 cr=3.59/3.65 未达 AA；提到 #a3adb2（cr=4.86）。 */
 html[data-theme="aurora"] :is(.dark\:text-gray-400, .dark\:text-gray-500) {
-  color: var(--ink-3);
+  color: #a3adb2;
 }
 
 /* 119 处 dark:text-white 字面白 → 暖白 --ink（与 gray-900 阶一致）。
@@ -607,9 +607,12 @@ html[data-theme="aurora"] {
   }
 
   /* aurora 主题下的主按钮与强调色 */
+  /* aurora 主按钮：纯色深青 + 白字（纸感方针去渐变；原 color:var(--ui-accent-text) 是近黑 #04121f，
+     在深青底上 cr=3.06 不达标，白字 6.18） */
   html[data-theme="aurora"] .btn-primary {
-    background-image: linear-gradient(120deg, var(--ui-accent), var(--ui-accent-2));
-    color: var(--ui-accent-text);
+    background-image: none;
+    background-color: var(--accent);
+    color: #ffffff;
     box-shadow: 0 10px 26px -12px var(--ui-halo);
   }
   html[data-theme="aurora"] .btn-primary:hover {

@@ -17,13 +17,13 @@
   --color-gray-50:  #f6f5f2;
   --color-gray-100: #ecebe7;
   --color-gray-200: #dfe4e1;
-  --color-gray-300: #cfd5d2;
-  --color-gray-400: #a3adb0;
-  --color-gray-500: #7d888d;
-  --color-gray-600: #657176;
-  --color-gray-700: #4f5a5f;
-  --color-gray-800: #3a444a;
-  --color-gray-900: #202a30;
+  --color-gray-300: #c4cbc9;
+  --color-gray-400: #8a9498;   /* 占位/禁用：白底 3.1，WCAG 非文字最低线 */
+  --color-gray-500: #6b767b;   /* 辅助文字：白底 4.66，AA 达标 */
+  --color-gray-600: #59656b;   /* = --ink-3 */
+  --color-gray-700: #434e53;
+  --color-gray-800: #333d42;
+  --color-gray-900: #202a30;   /* = --ink */
   --color-gray-950: #171d21;
 
   --color-blue-50:  #f0f7f7;

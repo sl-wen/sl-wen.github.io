@@ -71,19 +71,14 @@ html[data-theme="aurora"] :is(.text-gray-600, .text-gray-700, .text-gray-800, .t
   color: var(--ink);
 }
 html[data-theme="aurora"] :is(.text-gray-500):not([class*="dark:text-"]) {
-  color: var(--ink-3);
+  color: #b8bfc1;
 }
 
 /* 作者配对的 dark:text-gray-400/500（81+17 处）取的是 @theme 浅色值 #8a9498/#6b767b，
-   在 dark:bg-gray-800（#333d42）上 cr=3.59/3.65 未达 AA；提到 #a3adb2（cr=4.86）。 */
+   在 dark:bg-gray-800（#333d42）上 cr=3.59/3.65 未达 AA；提到 #b8bfc1
+   （gray-700 底 4.59 / gray-800 底 5.97，两种深底都达标）。 */
 html[data-theme="aurora"] :is(.dark\:text-gray-400, .dark\:text-gray-500) {
-  color: #a3adb2;
-}
-
-/* 119 处 dark:text-white 字面白 → 暖白 --ink（与 gray-900 阶一致）。
-   只匹配 dark: 变体，不影响浅色 bg-white 等语义。 */
-html[data-theme="aurora"] .dark\:text-white {
-  color: var(--ink);
+  color: #b8bfc1;
 }
 
 /* ===== 设计 Token（2027-01-01 重订，参照 aihot.news 实测 computed style）=====
@@ -611,7 +606,7 @@ html[data-theme="aurora"] {
      在深青底上 cr=3.06 不达标，白字 6.18） */
   html[data-theme="aurora"] .btn-primary {
     background-image: none;
-    background-color: var(--accent);
+    background-color: #176b75;  /* 不用 var(--accent)：aurora 下该变量是亮青 #4fb3bf，白字只有 2.46 */
     color: #ffffff;
     box-shadow: 0 10px 26px -12px var(--ui-halo);
   }

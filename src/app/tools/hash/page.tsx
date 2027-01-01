@@ -95,7 +95,7 @@ export default function HashCalculatorPage() {
                 <div className="font-mono break-all"><span className="font-semibold">SHA256:</span> {fileResult.sha256}</div>
               </div>
             ) : (
-              <div className="text-gray-500">点击“选择文件计算”以开始</div>
+              <div className="text-gray-500 dark:text-gray-400">点击“选择文件计算”以开始</div>
             )}
           </div>
         </div>

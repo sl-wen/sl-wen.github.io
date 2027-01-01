@@ -100,11 +100,11 @@ export default function ExchangeRatesPage() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {filtered.map((c) => (
             <div key={c} className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-              <div className="text-sm text-gray-500">{base} → {c}</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">{base} → {c}</div>
               <div className="text-xl font-semibold text-gray-900 dark:text-white">
                 {(amount * (rates[c] || 0)).toFixed(4)}
               </div>
-              <div className="text-xs text-gray-500">1 {base} = {(rates[c] || 0).toFixed(6)} {c}</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">1 {base} = {(rates[c] || 0).toFixed(6)} {c}</div>
             </div>
           ))}
         </div>

@@ -441,7 +441,7 @@ export default function ImgToolPage() {
                     onChange={(e) => setBrushSize(Number(e.target.value))}
                   />
                   {brushMode === 'clone' && (
-                    <span className="text-xs text-gray-500">按住 Alt 点击设置克隆源</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">按住 Alt 点击设置克隆源</span>
                   )}
                 </div>
                 <div className="ml-auto flex items-center gap-2">

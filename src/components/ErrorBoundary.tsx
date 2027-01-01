@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             <div className="mb-4">
-              <details className="text-xs text-gray-500">
+              <details className="text-xs text-gray-500 dark:text-gray-400">
                 <summary className="cursor-pointer font-medium">查看错误详情</summary>
                 <pre className="mt-2 p-2 bg-gray-100 rounded overflow-auto">
                   {this.state.error && this.state.error.toString()}

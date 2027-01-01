@@ -355,7 +355,7 @@ export default function Img2JsonPage() {
               className={`relative border-2 ${dragOver ? 'border-blue-500' : 'border-dashed border-gray-300 dark:border-gray-700'} rounded-xl p-2 bg-white dark:bg-gray-800`}
             >
               {!imported ? (
-                <div className="flex flex-col items-center justify-center h-72 text-gray-500">
+                <div className="flex flex-col items-center justify-center h-72 text-gray-500 dark:text-gray-400">
                   <div className="text-5xl mb-4">🖼️</div>
                   <div>拖拽图片到此处，或点击选择图片</div>
                 </div>
@@ -399,11 +399,11 @@ export default function Img2JsonPage() {
                     className={`w-full text-left px-3 py-2 flex items-center justify-between ${activeRegionId === r.id ? 'bg-blue-50 dark:bg-blue-950/30' : ''}`}
                   >
                     <div className="text-sm text-gray-700 dark:text-gray-200 truncate">{r.name} — x:{r.x} y:{r.y} w:{r.width} h:{r.height}</div>
-                    <div className="text-xs text-gray-500">#{r.id.slice(-4)}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">#{r.id.slice(-4)}</div>
                   </button>
                 ))}
                 {regions.length === 0 && (
-                  <div className="px-3 py-6 text-center text-sm text-gray-500">暂无选区，按网格拖拽创建选区</div>
+                  <div className="px-3 py-6 text-center text-sm text-gray-500 dark:text-gray-400">暂无选区，按网格拖拽创建选区</div>
                 )}
               </div>
             </div>
@@ -416,21 +416,21 @@ export default function Img2JsonPage() {
               {activeRegion ? (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="text-sm text-gray-500">名称
+                    <label className="text-sm text-gray-500 dark:text-gray-400">名称
                       <input
                         value={activeRegion.name}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateActiveRegion({ name: e.target.value })}
                         className="mt-1 w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900"
                       />
                     </label>
-                    <label className="text-sm text-gray-500">标签（逗号分隔）
+                    <label className="text-sm text-gray-500 dark:text-gray-400">标签（逗号分隔）
                       <input
                         value={activeRegion.tags?.join(',') || ''}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateActiveRegion({ tags: e.target.value.split(',').map((t: string) => t.trim()).filter(Boolean) })}
                         className="mt-1 w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900"
                       />
                     </label>
-                    <label className="text-sm text-gray-500">X
+                    <label className="text-sm text-gray-500 dark:text-gray-400">X
                       <input
                         type="number"
                         value={activeRegion.x}
@@ -438,7 +438,7 @@ export default function Img2JsonPage() {
                         className="mt-1 w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900"
                       />
                     </label>
-                    <label className="text-sm text-gray-500">Y
+                    <label className="text-sm text-gray-500 dark:text-gray-400">Y
                       <input
                         type="number"
                         value={activeRegion.y}
@@ -446,7 +446,7 @@ export default function Img2JsonPage() {
                         className="mt-1 w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900"
                       />
                     </label>
-                    <label className="text-sm text-gray-500">宽度
+                    <label className="text-sm text-gray-500 dark:text-gray-400">宽度
                       <input
                         type="number"
                         value={activeRegion.width}
@@ -454,7 +454,7 @@ export default function Img2JsonPage() {
                         className="mt-1 w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900"
                       />
                     </label>
-                    <label className="text-sm text-gray-500">高度
+                    <label className="text-sm text-gray-500 dark:text-gray-400">高度
                       <input
                         type="number"
                         value={activeRegion.height}
@@ -468,14 +468,14 @@ export default function Img2JsonPage() {
                   </div>
                 </div>
               ) : (
-                <div className="text-sm text-gray-500">点击选区以查看和编辑属性</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">点击选区以查看和编辑属性</div>
               )}
             </div>
 
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
               <div className="font-medium text-gray-800 dark:text-gray-100 mb-3">预览</div>
               {!imported || !previewSelection ? (
-                <div className="text-sm text-gray-500">选择一个选区以预览</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">选择一个选区以预览</div>
               ) : (
                 <div className="inline-block p-2 rounded-lg bg-gray-100 dark:bg-gray-900">
                   <canvas
@@ -496,7 +496,7 @@ export default function Img2JsonPage() {
 
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
               <div className="font-medium text-gray-800 dark:text-gray-100 mb-2">聚合相邻瓦片</div>
-              <p className="text-sm text-gray-500 mb-3">可将多个相邻或相接触的选区聚合为一个素材。</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">可将多个相邻或相接触的选区聚合为一个素材。</p>
               <button
                 className="px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white"
                 onClick={() => setRegions((prev) => mergeRegions(prev, tileMinSize))}

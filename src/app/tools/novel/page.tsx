@@ -509,7 +509,7 @@ export default function NovelPage() {
 
       <div className="space-y-4">
         {novels.length === 0 && !loading && !error && (
-          <div className="text-gray-400 text-center py-8">暂无搜索结果</div>
+          <div className="text-gray-400 dark:text-gray-500 text-center py-8">暂无搜索结果</div>
         )}
 
         {novels.map((novel, idx) => (
@@ -622,7 +622,7 @@ export default function NovelPage() {
 
                         </div>
                         {txtDownloadStates[idx]?.status === 'polling' && txtDownloadStates[idx]?.completedChapters && (
-                          <span className="text-gray-500">
+                          <span className="text-gray-500 dark:text-gray-400">
                             章节:({txtDownloadStates[idx]?.completedChapters || 0}/{txtDownloadStates[idx]?.totalChapters || 0})
                           </span>
                         )}
@@ -665,7 +665,7 @@ export default function NovelPage() {
                           )}
                         </div>
                         {epubDownloadStates[idx]?.status === 'polling' && epubDownloadStates[idx]?.completedChapters && (
-                          <span className="text-gray-500">
+                          <span className="text-gray-500 dark:text-gray-400">
                             章节:({epubDownloadStates[idx]?.completedChapters || 0}/{epubDownloadStates[idx]?.totalChapters || 0})
                           </span>
                         )}

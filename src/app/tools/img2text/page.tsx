@@ -124,7 +124,7 @@ export default function Img2TextPage() {
                 )}
               </div>
             ) : (
-              <div className="h-[420px] flex items-center justify-center text-gray-400">请先选择图片</div>
+              <div className="h-[420px] flex items-center justify-center text-gray-400 dark:text-gray-500">请先选择图片</div>
             )}
 
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">

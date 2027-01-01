@@ -118,11 +118,11 @@ export default function CryptoPricesPage() {
                   {c.price_change_percentage_24h.toFixed(2)}%
                 </div>
               </div>
-              <div className="text-xs text-gray-500">{c.symbol.toUpperCase()}</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">{c.symbol.toUpperCase()}</div>
               <div className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
                 {c.current_price.toLocaleString()} {vs.toUpperCase()}
               </div>
-              <div className="text-xs text-gray-500">市值：{c.market_cap.toLocaleString()}</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">市值：{c.market_cap.toLocaleString()}</div>
             </div>
           ))}
         </div>

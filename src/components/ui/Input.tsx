@@ -212,7 +212,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               </span>
             ) : (
               helperText && (
-                <span className="text-xs text-gray-500 leading-normal">{helperText}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 leading-normal">{helperText}</span>
               )
             )}
           </div>
